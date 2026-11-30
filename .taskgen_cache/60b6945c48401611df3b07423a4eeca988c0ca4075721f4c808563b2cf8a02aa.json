@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t12_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_012_bash_completion_memoization\",\n  \"title\": \"Add memoization to Bash version check in shell completion\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"bashcomplete\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Implement a class-level cache in the BashComplete class to track whether the Bash version check has already been performed during the current process lifetime.\",\n      \"acceptance_criteria\": \"The `subprocess.run` call within `_check_version` is executed exactly once, regardless of how many times `source()` is invoked.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure that the memoization mechanism is thread-safe to prevent race conditions during concurrent initialization of shell completion scripts.\",\n      \"acceptance_criteria\": \"Multiple concurrent calls to `source()` result in only one execution of the version check logic.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"The `BashComplete._check_version` method performs the expensive `subprocess.run` call only on the first invocation.\",\n    \"Subsequent calls to `source()` return the cached result without re-executing the shell command.\",\n    \"The public API of `BashComplete` remains unchanged.\"\n  ],\n  \"files_likely_touched\": [\"src/click/shell_completion.py\"],\n  \"constraints\": [\"Must not modify the public signature of `source()` or `_check_version()`.\", \"Must not introduce external dependencies.\"]\n}"
+}

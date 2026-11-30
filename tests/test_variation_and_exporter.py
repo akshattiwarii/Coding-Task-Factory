@@ -178,4 +178,259 @@ def test_track1_harbor_export_and_feature_variation(tmp_path: Path):
     assert cfg.metadata["base_commit"] == commit_40
 
     grade_text = (harbor_dir / "tests" / "grade.py").read_text(encoding="utf-8")
-    assert "passed >= total and feat_proc.returncode == 0" in grade_text
+    assert "round(passed / total, 4)" in grade_text
+    assert "if p2p_failed:" in grade_text
+
+
+def test_harbor_export_partitions_base_passed_tests_and_grades_fractionally(tmp_path: Path):
+    import json
+    from unittest.mock import patch
+
+    from taskgen.analyzer import analyze_repo
+    from taskgen.exporter import export_harbor_task
+    from taskgen.proposer import TaskProposer
+    from taskgen.schemas import (
+        MutationResult,
+        PytestRunResult,
+        SandboxMode,
+        SolutionPatch,
+        ValidationResult,
+    )
+    from taskgen.testgen import TestGenerator
+
+    repo = tmp_path / "mini_repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("def greet(name='world'):\n    return name\n", encoding="utf-8")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_app.py").write_text(
+        "from app import greet\ndef test_greet():\n    assert greet() == 'world'\n",
+        encoding="utf-8",
+    )
+    repo_map = analyze_repo(repo).model_copy(
+        update={
+            "base_commit": "b" * 40,
+            "existing_tests": ["tests/test_app.py::test_greet"],
+        }
+    )
+    llm = LLMClient(cache_dir=tmp_path / "c", offline=True)
+    spec = TaskProposer(llm).propose(repo_map, task_index=1)
+    suite = TestGenerator(llm).generate(spec, repo_map)
+    feat_names = sorted(suite.test_requirement_map.keys())
+    sol = SolutionPatch(
+        task_id=spec.id,
+        diff=(
+            "--- a/app.py\n+++ b/app.py\n@@ -1,2 +1,2 @@\n"
+            "-def greet(name='world'):\n"
+            "+def greet(name='world', upper=False):\n"
+            "     return name\n"
+        ),
+        files_modified=["app.py"],
+        summary="Add upper flag",
+        model_name="offline",
+    )
+    # Mark first test passed on base (backwards-compat) and remaining tests failed on base.
+    node_outcomes = {f"tests/test_{spec.id}.py::{feat_names[0]}": "PASSED"}
+    for extra in feat_names[1:]:
+        node_outcomes[f"tests/test_{spec.id}.py::{extra}"] = "FAILED"
+
+    val = ValidationResult(
+        task_id=spec.id,
+        accepted=True,
+        base_run=PytestRunResult(
+            run_index=0,
+            phase="base",
+            exit_code=1,
+            passed=1,
+            failed=max(1, len(feat_names) - 1),
+            total=len(feat_names),
+            node_outcomes=node_outcomes,
+        ),
+        solution_runs=[
+            PytestRunResult(
+                run_index=0,
+                phase="solution",
+                exit_code=0,
+                passed=len(feat_names),
+                total=len(feat_names),
+            )
+        ],
+        mutation=MutationResult(
+            ran=True, total_mutants=4, killed=4, survived=0, score=1.0, passed_threshold=True
+        ),
+        sandbox_mode=SandboxMode.DOCKER,
+    )
+    harbor_dir = export_harbor_task(
+        tmp_path / "harbor_out",
+        repo_map=repo_map,
+        spec=spec,
+        solution=sol,
+        test_suite=suite,
+        validation=val,
+        nop_reward=0.0,
+        oracle_reward=1.0,
+    )
+    f2p = json.loads((harbor_dir / "tests" / "fail_to_pass.json").read_text(encoding="utf-8"))
+    p2p = json.loads((harbor_dir / "tests" / "pass_to_pass.json").read_text(encoding="utf-8"))
+    if len(feat_names) > 1:
+        assert f"tests/test_feature_{spec.id}.py::{feat_names[0]}" in p2p
+        assert f"tests/test_feature_{spec.id}.py::{feat_names[0]}" not in f2p
+        assert f"tests/test_feature_{spec.id}.py::{feat_names[1]}" in f2p
+
+    # Exercise grade.py directly against synthetic XML outcomes (fractional, 0.0 on p2p failure).
+    import importlib.util
+
+    spec_mod = importlib.util.spec_from_file_location(
+        "grade_mod", harbor_dir / "tests" / "grade.py"
+    )
+    assert spec_mod and spec_mod.loader
+    grade_mod = importlib.util.module_from_spec(spec_mod)
+    spec_mod.loader.exec_module(grade_mod)
+    grade_mod.TESTS_DIR = harbor_dir / "tests"
+    grade_mod.APP_DIR = repo
+    grade_mod.VERIFIER_DIR = tmp_path / "verifier_logs"
+    xml_out = tmp_path / "feature_junit.xml"
+    xml_out.write_text(
+        "<testsuite>"
+        + f"<testcase name=\"{feat_names[0]}\"/>"
+        + (f"<testcase name=\"{feat_names[1]}\"/>" if len(feat_names) > 1 else "")
+        + "".join(
+            f"<testcase name=\"{n}\"><failure message=\"fail\"/></testcase>"
+            for n in feat_names[2:]
+        )
+        + "</testsuite>",
+        encoding="utf-8",
+    )
+
+    class _Proc:
+        def __init__(self, rc=0):
+            self.returncode = rc
+            self.stdout = ""
+            self.stderr = ""
+
+    with patch("subprocess.run", side_effect=[_Proc(0), _Proc(1)]), patch.object(
+        grade_mod, "Path", wraps=Path
+    ) as pat_cls:
+        pat_cls.side_effect = lambda p: xml_out if p == "/tmp/feature_junit.xml" else Path(p)
+        grade_mod.main()
+    reward_data = json.loads((grade_mod.VERIFIER_DIR / "reward.json").read_text(encoding="utf-8"))
+    assert all(
+        isinstance(v, int | float) and not isinstance(v, bool)
+        for v in reward_data.values()
+    )
+    if len(feat_names) > 2:
+        assert reward_data["reward"] == round(1 / (len(feat_names) - 1), 4)
+        assert 0.0 < reward_data["reward"] < 1.0
+
+
+def test_feature_novelty_checker_rejects_base_upstream_and_private_tasks(tmp_path: Path):
+    from taskgen.analyzer import analyze_repo
+    from taskgen.schemas import Difficulty, Requirement, TaskSpec, TaskType
+    from taskgen.variation import UpstreamContext, check_feature_novelty
+
+    repo = tmp_path / "click_like"
+    repo.mkdir()
+    (repo / "core.py").write_text(
+        "class Context:\n"
+        "    _depth: int = 0\n"
+        "    def get_parameter_source(self, name: str) -> str:\n"
+        "        return 'DEFAULT'\n",
+        encoding="utf-8",
+    )
+    (repo / "shell.py").write_text(
+        "class BashComplete:\n"
+        "    def source(self) -> str:\n"
+        "        return 'ok'\n",
+        encoding="utf-8",
+    )
+    repo_map = analyze_repo(repo)
+    upstream = UpstreamContext(
+        upstream_ref="origin/main",
+        commit_subjects=["Add context_settings parameter to CliRunner.invoke (#3896)"],
+        added_symbols_by_file={"core.py": {"spec"}, "testing.py": {"context_settings"}},
+        added_all_symbols={"spec", "context_settings"},
+    )
+
+    base_dup = TaskSpec(
+        id="task_001_dup_base",
+        title="Add get_parameter_source method to Context",
+        task_type=TaskType.ADD_FEATURE,
+        domain_entity="context",
+        difficulty=Difficulty.MEDIUM,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add method get_parameter_source to Context",
+                acceptance_criteria="returns source",
+            )
+        ],
+        acceptance_criteria=["works"],
+        files_likely_touched=["core.py"],
+    )
+    res_base = check_feature_novelty(base_dup, repo_map, repo_dir=repo, upstream=upstream)
+    assert not res_base.is_novel
+    assert res_base.reason_code == "FEATURE_ALREADY_EXISTS"
+
+    up_dup = TaskSpec(
+        id="task_002_dup_up",
+        title="Add context_settings parameter to CliRunner.invoke",
+        task_type=TaskType.ADD_FEATURE,
+        domain_entity="clirunner",
+        difficulty=Difficulty.MEDIUM,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add context_settings parameter to CliRunner.invoke",
+                acceptance_criteria="passes settings",
+            )
+        ],
+        acceptance_criteria=["works"],
+        files_likely_touched=["testing.py"],
+    )
+    res_up = check_feature_novelty(up_dup, repo_map, repo_dir=repo, upstream=upstream)
+    assert not res_up.is_novel
+    assert res_up.reason_code == "FEATURE_ALREADY_EXISTS"
+
+    priv_only = TaskSpec(
+        id="task_012_priv",
+        title="Cache bash version check internally",
+        task_type=TaskType.PERFORMANCE_FIX,
+        domain_entity="bashcomplete",
+        difficulty=Difficulty.HARD,
+        requirements=[
+            Requirement(
+                id="R1",
+                description=(
+                    "Introduce a class-level boolean attribute _version_checked in BashComplete"
+                ),
+                acceptance_criteria="cached",
+            )
+        ],
+        acceptance_criteria=["faster"],
+        files_likely_touched=["shell.py"],
+    )
+    res_priv = check_feature_novelty(
+        priv_only, repo_map, repo_dir=repo, upstream=upstream, exclude_private_internals=True
+    )
+    assert not res_priv.is_novel
+    assert res_priv.reason_code == "NON_FEATURE_TASK"
+
+    genuine = TaskSpec(
+        id="task_003_depth",
+        title="Add a public depth property to Context",
+        task_type=TaskType.ADD_FEATURE,
+        domain_entity="context",
+        difficulty=Difficulty.EASY,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add a public read-only property depth to Context",
+                acceptance_criteria="0 for root",
+            )
+        ],
+        acceptance_criteria=["0 for root"],
+        files_likely_touched=["core.py"],
+    )
+    res_ok = check_feature_novelty(
+        genuine, repo_map, repo_dir=repo, upstream=upstream, exclude_private_internals=True
+    )
+    assert res_ok.is_novel

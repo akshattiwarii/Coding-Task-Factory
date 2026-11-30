@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_010_bad_option_usage_suggestion_a3",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Add `suggested_usage` support to `BadOptionUsage` and update `format_message` to include it.\n\n=== EDIT: src/click/exceptions.py ===\n<<< SEARCH\n    option_name: t.Final[str]\n\n    def __init__(\n        self, option_name: str, message: str, ctx: Context | None = None\n    ) -> None:\n        super().__init__(message, ctx)\n        self.option_name = option_name\n=== REPLACE\n    option_name: t.Final[str]\n    suggested_usage: t.Final[str | None]\n\n    def __init__(\n        self,\n        option_name: str,\n        message: str,\n        ctx: Context | None = None,\n        suggested_usage: str | None = None,\n    ) -> None:\n        super().__init__(message, ctx)\n        self.option_name = option_name\n        self.suggested_usage = suggested_usage\n\n    def format_message(self) -> str:\n        if self.suggested_usage is not None:\n            return f\"{self.message} { _('Did you mean: {suggested_usage}?').format(suggested_usage=self.suggested_usage)}\"\n\n        return self.message\n>>> END"
+}

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_001_add_context_depth_property_a3",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Add a public read-only `depth` property to the `Context` class that calculates the nesting level based on the parent-child hierarchy.\n\n=== EDIT: src/click/core.py ===\n<<< SEARCH\n    @property\n    def protected_args(self) -> list[str]:\n        import warnings\n\n        warnings.warn(\n            \"'protected_args' is deprecated and will be removed in Click 9.0.\"\n            \" 'args' will contain remaining unparsed tokens.\",\n            DeprecationWarning,\n            stacklevel=2,\n        )\n        return self._protected_args\n\n    def to_info_dict(self) -> dict[str, t.Any]:\n=== REPLACE\n    @property\n    def depth(self) -> int:\n        \"\"\"The nesting depth of this context. 0 for the root context,\n        incrementing for each parent.\n\n        .. versionadded:: 8.2\n        \"\"\"\n        if self.parent is None:\n            return 0\n\n        return self.parent.depth + 1\n\n    @property\n    def protected_args(self) -> list[str]:\n        import warnings\n\n        warnings.warn(\n            \"'protected_args' is deprecated and will be removed in Click 9.0.\"\n            \" 'args' will contain remaining unparsed tokens.\",\n            DeprecationWarning,\n            stacklevel=2,\n        )\n        return self._protected_args\n\n    def to_info_dict(self) -> dict[str, t.Any]:\n>>> END"
+}

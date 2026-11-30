@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_007_abort_exit_code_a2",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Update `Abort` to inherit from `ClickException` and `RuntimeError` to maintain backward compatibility while supporting custom exit codes.\n\n=== EDIT: src/click/exceptions.py ===\n<<< SEARCH\nclass Abort(RuntimeError):\n    \"\"\"An internal signalling exception that signals Click to abort.\"\"\"\n=== REPLACE\nclass Abort(ClickException, RuntimeError):\n    \"\"\"An internal signalling exception that signals Click to abort.\"\"\"\n\n    def __init__(self, exit_code: int = 1) -> None:\n        super().__init__(\"\")\n        self.exit_code = exit_code\n>>> END"
+}

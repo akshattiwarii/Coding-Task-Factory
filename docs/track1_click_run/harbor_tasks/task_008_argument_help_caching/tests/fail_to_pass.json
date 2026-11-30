@@ -1,0 +1,6 @@
+[
+  "tests/test_feature_task_008_argument_help_caching.py::test_argument_get_help_record_caching",
+  "tests/test_feature_task_008_argument_help_caching.py::test_argument_init_memoize_param",
+  "tests/test_feature_task_008_argument_help_caching.py::test_argument_integration_with_command",
+  "tests/test_feature_task_008_argument_help_caching.py::test_argument_no_caching_when_disabled"
+]

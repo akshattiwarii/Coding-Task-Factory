@@ -1,0 +1,79 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+.......s................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.60s
+
+============================= test session starts ==============================
+platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /tests
+collecting ... collected 5 items
+
+../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_init FAILED [ 20%]
+../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_validation FAILED [ 40%]
+../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_behavior FAILED [ 60%]
+../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_with_empty_in_choices FAILED [ 80%]
+../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_with_empty_in_choices FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_choice_disallow_empty_init ________________________
+/tests/test_feature_task_002_choice_disallow_empty.py:8: in test_choice_disallow_empty_init
+    choice = click.Choice(["a", "b"], disallow_empty=True)
+E   TypeError: Choice.__init__() got an unexpected keyword argument 'disallow_empty'
+____________________ test_choice_disallow_empty_validation _____________________
+/tests/test_feature_task_002_choice_disallow_empty.py:20: in test_choice_disallow_empty_validation
+    @click.option("--val", type=click.Choice(["a", "b"], disallow_empty=True))
+E   TypeError: Choice.__init__() got an unexpected keyword argument 'disallow_empty'
+__________________ test_choice_disallow_empty_false_behavior ___________________
+/tests/test_feature_task_002_choice_disallow_empty.py:40: in test_choice_disallow_empty_false_behavior
+    @click.option("--val", type=click.Choice(["a", "b"], disallow_empty=False))
+E   TypeError: Choice.__init__() got an unexpected keyword argument 'disallow_empty'
+_______________ test_choice_disallow_empty_with_empty_in_choices _______________
+/tests/test_feature_task_002_choice_disallow_empty.py:55: in test_choice_disallow_empty_with_empty_in_choices
+    @click.option("--val", type=click.Choice(["", "a"], disallow_empty=True))
+E   TypeError: Choice.__init__() got an unexpected keyword argument 'disallow_empty'
+____________ test_choice_disallow_empty_false_with_empty_in_choices ____________
+/tests/test_feature_task_002_choice_disallow_empty.py:75: in test_choice_disallow_empty_false_with_empty_in_choices
+    @click.option("--val", type=click.Choice(["", "a"], disallow_empty=False))
+E   TypeError: Choice.__init__() got an unexpected keyword argument 'disallow_empty'
+------------------ generated xml file: /tmp/feature_junit.xml ------------------
+=========================== short test summary info ============================
+FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_init
+FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_validation
+FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_behavior
+FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_with_empty_in_choices
+FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_with_empty_in_choices
+============================== 5 failed in 0.05s ===============================
+

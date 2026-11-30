@@ -1,5 +1,0 @@
-[
-  "tests/test_feature_task_012_bash_completion_version_cache.py::test_bash_complete_no_regression_on_missing_bash",
-  "tests/test_feature_task_012_bash_completion_version_cache.py::test_bash_complete_source_output_integrity",
-  "tests/test_feature_task_012_bash_completion_version_cache.py::test_bash_complete_version_caching"
-]

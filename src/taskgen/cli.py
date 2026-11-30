@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
-import subprocess
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -39,7 +39,7 @@ from taskgen.solver import SolutionSolver
 from taskgen.testgen import TestGenerator
 from taskgen.validator import TaskValidator
 from taskgen.validator.gate import append_rejection_record
-from taskgen.variation import VariationEngine
+from taskgen.variation import VariationEngine, check_feature_novelty, load_upstream_context
 
 app = typer.Typer(
     add_completion=False,
@@ -240,21 +240,8 @@ def run(
     )
     calibrator = BaselineCalibrator(llm, sandbox)
 
-    upstream_features: list[str] = []
-    try:
-        up_proc = subprocess.run(
-            ["git", "log", "HEAD..origin/main", "--format=%s", "-n", "20"],
-            cwd=config.repo_path,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        if up_proc.returncode == 0 and up_proc.stdout.strip():
-            upstream_features = [ln.strip() for ln in up_proc.stdout.splitlines() if ln.strip()]
-    except OSError:
-        pass
+    upstream_ctx = load_upstream_context(config.repo_path)
+    upstream_features = upstream_ctx.commit_subjects[:20]
 
     target_count = 1 if config.phase == 1 else config.n_tasks
     rejections_path = config.output_dir / "rejections.jsonl"
@@ -316,6 +303,44 @@ def run(
 
         if spec.title not in avoid_titles:
             avoid_titles.append(spec.title)
+
+        novelty = check_feature_novelty(
+            spec,
+            repo_map,
+            repo_dir=config.repo_path,
+            upstream=upstream_ctx,
+            exclude_private_internals=exclude_bug_fixes,
+        )
+        if not novelty.is_novel:
+            reason_enum = RejectionReason(
+                novelty.reason_code or RejectionReason.FEATURE_ALREADY_EXISTS.value
+            )
+            rec = RejectionRecord(
+                task_id=spec.id,
+                title=spec.title,
+                task_type=spec.task_type,
+                domain_entity=spec.domain_entity,
+                difficulty=spec.difficulty,
+                reason_code=reason_enum,
+                detail=novelty.detail,
+                retries_used=0,
+            )
+            append_rejection_record(rejections_path, rec)
+            rejections_list.append(rec)
+            summary_table.add_row(
+                spec.id,
+                spec.task_type.value,
+                spec.domain_entity,
+                spec.difficulty.value,
+                "-",
+                "-",
+                f"[red]REJECTED ({reason_enum.value})[/red]",
+            )
+            console.print(
+                f"[{idx}/{target_count}] {spec.id} ({spec.task_type.value}/{spec.domain_entity}) "
+                f"-> REJECTED ({reason_enum.value}) | {novelty.detail}"
+            )
+            continue
 
         if config.phase == 1:
             solution = solver.solve(config.repo_path, repo_map, spec)
@@ -382,6 +407,43 @@ def run(
                     )
                     nop_reward = nop_res.reward
                     oracle_reward = oracle_res.reward
+                    logs_dir = config.output_dir / "logs"
+                    logs_dir.mkdir(parents=True, exist_ok=True)
+                    for agent_res in (nop_res, oracle_res):
+                        log_txt = (
+                            f"$ harbor run -p {harbor_dir.name} -a {agent_res.agent} "
+                            "-k 1 --no-delete -y\n"
+                            f"exit_code={agent_res.exit_code}\n"
+                            f"reward={agent_res.reward}\n\n"
+                            f"--- STDOUT ---\n{agent_res.stdout}\n"
+                            f"--- STDERR ---\n{agent_res.stderr}\n"
+                        )
+                        (logs_dir / f"{spec.id}_{agent_res.agent}.log").write_text(
+                            log_txt, encoding="utf-8"
+                        )
+                        for rj in agent_res.output_dir.rglob("reward.json"):
+                            (logs_dir / f"{spec.id}_{agent_res.agent}_reward.json").write_text(
+                                rj.read_text(encoding="utf-8"), encoding="utf-8"
+                            )
+                            break
+                        for vt in agent_res.output_dir.rglob("test-stdout.txt"):
+                            (logs_dir / f"{spec.id}_{agent_res.agent}_verifier.log").write_text(
+                                vt.read_text(encoding="utf-8", errors="replace"),
+                                encoding="utf-8",
+                            )
+                            break
+                    (logs_dir / f"{spec.id}_harbor_summary.json").write_text(
+                        json.dumps(
+                            {
+                                "task_id": spec.id,
+                                "nop_reward": nop_reward,
+                                "oracle_reward": oracle_reward,
+                            },
+                            indent=2,
+                        )
+                        + "\n",
+                        encoding="utf-8",
+                    )
                     if nop_reward != 0.0 or oracle_reward != 1.0:
                         final_accepted = False
                         shutil.rmtree(harbor_dir, ignore_errors=True)

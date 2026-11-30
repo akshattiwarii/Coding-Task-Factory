@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t7_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_007_abort_exit_code\",\n  \"title\": \"Allow custom exit codes for Abort exceptions\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"abort\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Modify the Abort exception class to inherit from ClickException instead of RuntimeError, allowing it to support a configurable exit code.\",\n      \"acceptance_criteria\": \"The Abort class constructor accepts an optional 'exit_code' integer parameter, defaulting to 1.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure the Abort exception respects the provided exit_code when the Click framework catches it during command execution.\",\n      \"acceptance_criteria\": \"Raising Abort(exit_code=127) results in the application exiting with status code 127.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Abort exception can be initialized with a custom exit code.\",\n    \"The Click framework correctly propagates the custom exit code from an Abort exception to the process exit status.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/exceptions.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing code that catches Abort as a RuntimeError.\",\n    \"Do not modify the existing ClickException.show() logic for standard errors.\"\n  ]\n}"
+}

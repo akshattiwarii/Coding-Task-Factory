@@ -1,0 +1,71 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+.......s................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.64s
+
+============================= test session starts ==============================
+platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /tests
+collecting ... collected 6 items
+
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter FAILED [ 16%]
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter_with_param FAILED [ 33%]
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_default_formatter PASSED [ 50%]
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_integration FAILED [ 66%]
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_no_hint_default PASSED [ 83%]
+../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_constructor_signature PASSED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_badparameter_custom_formatter ______________________
+/tests/test_feature_task_011_badparameter_custom_formatter.py:12: in test_badparameter_custom_formatter
+    err = BadParameter(
+E   TypeError: BadParameter.__init__() got an unexpected keyword argument 'format_func'
+________________ test_badparameter_custom_formatter_with_param _________________
+/tests/test_feature_task_011_badparameter_custom_formatter.py:34: in test_badparameter_custom_formatter_with_param
+    err = BadParameter(
+E   TypeError: BadParameter.__init__() got an unexpected keyword argument 'format_func'
+________________________ test_badparameter_integration _________________________
+/tests/test_feature_task_011_badparameter_custom_formatter.py:66: in test_badparameter_integration
+    assert result.exit_code == 2
+E   assert 1 == 2
+E    +  where 1 = <Result TypeError("BadParameter.__init__() got an unexpected keyword argument 'format_func'")>.exit_code
+------------------ generated xml file: /tmp/feature_junit.xml ------------------
+=========================== short test summary info ============================
+FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter
+FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter_with_param
+FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_integration
+========================= 3 failed, 3 passed in 0.05s ==========================
+

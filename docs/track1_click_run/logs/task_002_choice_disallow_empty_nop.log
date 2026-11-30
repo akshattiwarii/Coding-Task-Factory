@@ -1,0 +1,39 @@
+$ harbor run -p task_002_choice_disallow_empty -a nop -k 1 --no-delete -y
+exit_code=0
+reward=0.0
+
+--- STDOUT ---
+  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:12 0:00:00
+adhoc • nop
+┌────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬────────┐
+│ Trials │ Except… │ Featur… │ Featur… │ Featur… │ Pass_T… │ Regres… │ Reward │
+├────────┼─────────┼─────────┼─────────┼─────────┼─────────┼─────────┼────────┤
+│      1 │       0 │   1.000 │   0.000 │   5.000 │   0.000 │   1.000 │  0.000 │
+└────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴────────┘
+
+┌────────┬───────┐
+│ Reward │ Count │
+├────────┼───────┤
+│ 0.0    │     1 │
+│ 1      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 5      │     1 │
+│ 1      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 12s
+Results written to 
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
+task_002_choice_disallow_empty\nop\2026-12-01__00-20-44\result.json
+Inspect results by running `harbor view 
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
+task_002_choice_disallow_empty\nop`
+Share results by running `harbor upload 
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
+task_002_choice_disallow_empty\nop\2026-12-01__00-20-44`
+
+
+--- STDERR ---
+

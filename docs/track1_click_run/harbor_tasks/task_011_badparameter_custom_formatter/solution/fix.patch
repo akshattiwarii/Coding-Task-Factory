@@ -1,0 +1,43 @@
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -131,6 +131,7 @@
+ 
+     param: Parameter | None
+     param_hint: cabc.Sequence[str] | str | None
++    format_func: t.Callable[[str, str], str] | None
+ 
+     def __init__(
+         self,
+@@ -138,10 +139,12 @@
+         ctx: Context | None = None,
+         param: Parameter | None = None,
+         param_hint: cabc.Sequence[str] | str | None = None,
++        format_func: t.Callable[[str, str], str] | None = None,
+     ) -> None:
+         super().__init__(message, ctx)
+         self.param = param
+         self.param_hint = param_hint
++        self.format_func = format_func
+ 
+     def format_message(self) -> str:
+         if self.param_hint is not None:
+@@ -149,10 +152,18 @@
+         elif self.param is not None:
+             param_hint = self.param.get_error_hint(self.ctx)
+         else:
++            param_hint = None
++
++        joined_hint = _join_param_hints(param_hint)
++
++        if self.format_func is not None:
++            return self.format_func(joined_hint or "", self.message)
++
++        if joined_hint is None:
+             return _("Invalid value: {message}").format(message=self.message)
+ 
+         return _("Invalid value for {param_hint}: {message}").format(
+-            param_hint=_join_param_hints(param_hint), message=self.message
++            param_hint=joined_hint, message=self.message
+         )
+ 
+ 

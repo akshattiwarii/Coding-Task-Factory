@@ -7,11 +7,21 @@ from taskgen.variation.engine import (
     cosine_similarity,
     text_embedding_similarity,
 )
+from taskgen.variation.novelty import (
+    NoveltyCheckResult,
+    UpstreamContext,
+    check_feature_novelty,
+    load_upstream_context,
+)
 
 __all__ = [
     "DedupeResult",
+    "NoveltyCheckResult",
+    "UpstreamContext",
     "VariationEngine",
     "ast_and_diff_similarity",
+    "check_feature_novelty",
     "cosine_similarity",
+    "load_upstream_context",
     "text_embedding_similarity",
 ]

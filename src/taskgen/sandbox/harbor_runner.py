@@ -67,7 +67,23 @@ def _harbor_env(harbor_bin: str) -> dict[str, str]:
 
 
 def _extract_reward_from_job_dir(job_dir: Path) -> float | None:
-    """Locate Harbor reward output from reward.json, reward.txt, or trial result.json."""
+    """Locate Harbor reward output, rejecting errored trials (e.g. VerifierOutputParseError)."""
+    for result_file in sorted(job_dir.rglob("result.json")):
+        try:
+            data = json.loads(result_file.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        stats = data.get("stats")
+        if isinstance(stats, dict) and int(stats.get("n_errors") or 0) > 0:
+            return None
+        vr = data.get("verifier_result")
+        if isinstance(vr, dict):
+            rewards = vr.get("rewards") or {}
+            if "reward" in rewards and rewards["reward"] is not None:
+                return float(rewards["reward"])
+
     for reward_json in sorted(job_dir.rglob("reward.json")):
         try:
             data = json.loads(reward_json.read_text(encoding="utf-8"))
@@ -79,16 +95,6 @@ def _extract_reward_from_job_dir(job_dir: Path) -> float | None:
     for reward_txt in sorted(job_dir.rglob("reward.txt")):
         try:
             return float(reward_txt.read_text(encoding="utf-8").strip())
-        except Exception:
-            pass
-
-    for result_file in sorted(job_dir.rglob("result.json")):
-        try:
-            data = json.loads(result_file.read_text(encoding="utf-8"))
-            vr = data.get("verifier_result") or {}
-            rewards = vr.get("rewards") or {}
-            if "reward" in rewards and rewards["reward"] is not None:
-                return float(rewards["reward"])
         except Exception:
             pass
     return None

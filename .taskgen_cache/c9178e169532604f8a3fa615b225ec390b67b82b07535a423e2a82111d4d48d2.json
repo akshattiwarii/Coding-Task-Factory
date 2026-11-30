@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t14_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_014_bytesiocopy_limit\",\n  \"title\": \"Add max_size validation to BytesIOCopy\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"bytesiocopy\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update BytesIOCopy.__init__ to accept an optional 'max_size' integer parameter (defaulting to None).\",\n      \"acceptance_criteria\": \"The class correctly stores the max_size limit and initializes without it if not provided.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify the write method to check if the current buffer size plus the incoming data length exceeds the 'max_size' limit.\",\n      \"acceptance_criteria\": \"The write method raises a ValueError with a descriptive message if the limit is exceeded, preventing the write operation.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BytesIOCopy raises a ValueError when a write operation would cause the internal buffer to exceed the configured max_size.\",\n    \"Existing functionality remains unchanged when max_size is not provided.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain compatibility with existing io.BytesIO behavior.\",\n    \"The validation must occur before the data is written to the underlying buffer.\"\n  ]\n}"
+}

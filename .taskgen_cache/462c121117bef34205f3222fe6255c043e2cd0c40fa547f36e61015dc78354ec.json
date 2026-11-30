@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t10_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_010_bad_option_usage_suggestion\",\n  \"title\": \"Add suggested_usage support to BadOptionUsage\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"badoptionusage\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update the __init__ method of BadOptionUsage to accept an optional 'suggested_usage' string parameter.\",\n      \"acceptance_criteria\": \"The constructor signature becomes __init__(self, option_name: str, message: str, ctx: Context | None = None, suggested_usage: str | None = None).\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Override the format_message method in BadOptionUsage to append the 'suggested_usage' string to the error message if it is provided.\",\n      \"acceptance_criteria\": \"When a suggested_usage is provided, the output of format_message includes the original message followed by the suggestion formatted as 'Did you mean: {suggested_usage}?'. If no suggestion is provided, the behavior remains unchanged.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BadOptionUsage instances can now carry a corrective hint for the user.\",\n    \"The error message output clearly displays the suggestion when provided.\"\n  ],\n  \"files_likely_touched\": [\"src/click/exceptions.py\"],\n  \"constraints\": [\"Must maintain backwards compatibility with existing positional arguments in __init__.\"]\n}"
+}

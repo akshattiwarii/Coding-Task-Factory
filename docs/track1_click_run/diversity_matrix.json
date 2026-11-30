@@ -1,6 +1,12 @@
 [
 {
   "task_type": "add_feature",
+  "domain_entity": "badparameter",
+  "difficulty": "medium",
+  "count": 1
+},
+{
+  "task_type": "add_feature",
   "domain_entity": "clickexception",
   "difficulty": "medium",
   "count": 1
@@ -13,20 +19,14 @@
 },
 {
   "task_type": "add_validation",
-  "domain_entity": "badoptionusage",
-  "difficulty": "easy",
-  "count": 1
-},
-{
-  "task_type": "add_validation",
   "domain_entity": "paramtype",
   "difficulty": "medium",
   "count": 1
 },
 {
   "task_type": "performance_fix",
-  "domain_entity": "bashcomplete",
-  "difficulty": "hard",
+  "domain_entity": "argument",
+  "difficulty": "medium",
   "count": 1
 }
 ]

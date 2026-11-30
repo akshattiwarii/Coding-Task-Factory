@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t13_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_013_bool_custom_states\",\n  \"title\": \"Add custom boolean state mapping to BoolParamType\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"boolparamtype\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an optional `bool_states` parameter to the `BoolParamType` constructor to allow instance-specific boolean mapping.\",\n      \"acceptance_criteria\": \"The constructor accepts a dictionary mapping strings to booleans, which overrides the default class-level `bool_states`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update `BoolParamType.convert` to use the instance-specific `bool_states` if provided, falling back to the class-level default if not.\",\n      \"acceptance_criteria\": \"Calling `convert` on an instance with custom states correctly validates input against those states and raises `BadParameter` for unrecognized values.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can define a custom `BoolParamType` instance with specific boolean states (e.g., 'on'/'off' only).\",\n    \"Existing code using `BoolParamType()` without arguments continues to function with the default global mapping.\",\n    \"The error message in `convert` dynamically reflects the provided custom states when validation fails.\"\n  ],\n  \"files_likely_touched\": [\"src/click/types.py\"],\n  \"constraints\": [\"Must maintain backwards compatibility with existing `BoolParamType` usage.\", \"Do not modify the global `BoolParamType.bool_states` class attribute.\"]\n}"
+}

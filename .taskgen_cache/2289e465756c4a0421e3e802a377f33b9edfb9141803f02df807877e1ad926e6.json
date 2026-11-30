@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t11_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_011_badparameter_custom_formatter\",\n  \"title\": \"Add custom formatting callback to BadParameter\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"badparameter\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an optional `format_func` parameter to the `BadParameter.__init__` method, accepting a callable that takes (param_hint: str, message: str) and returns a formatted string.\",\n      \"acceptance_criteria\": \"The `BadParameter` instance stores the `format_func` and uses it within `format_message` if provided, overriding the default string interpolation.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure `BadParameter.format_message` falls back to the default formatting logic if `format_func` is None.\",\n      \"acceptance_criteria\": \"Existing code raising `BadParameter` without a `format_func` continues to produce identical output to previous versions.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can inject custom error message logic into `BadParameter` without subclassing.\",\n    \"The `format_message` method correctly prioritizes the custom `format_func` over the internal default template.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/exceptions.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing `BadParameter` constructor signatures.\",\n    \"Do not modify the `UsageError` or `ClickException` base classes.\"\n  ]\n}"
+}

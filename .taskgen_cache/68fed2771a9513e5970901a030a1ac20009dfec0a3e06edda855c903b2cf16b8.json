@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_014_bytesiocopy_limit_a2",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Update `BytesIOCopy` to support `max_size` validation with a descriptive error message.\n\n=== EDIT: src/click/testing.py ===\n<<< SEARCH\n    copy_to: io.BytesIO\n\n    def __init__(self, copy_to: io.BytesIO) -> None:\n        super().__init__()\n        self.copy_to = copy_to\n\n    def flush(self) -> None:\n        super().flush()\n        self.copy_to.flush()\n\n    def write(self, b: ReadableBuffer) -> int:\n        self.copy_to.write(b)\n        return super().write(b)\n=== REPLACE\n    copy_to: io.BytesIO\n    max_size: int | None\n\n    def __init__(self, copy_to: io.BytesIO, max_size: int | None = None) -> None:\n        super().__init__()\n        self.copy_to = copy_to\n        self.max_size = max_size\n\n    def flush(self) -> None:\n        super().flush()\n        self.copy_to.flush()\n\n    def write(self, b: ReadableBuffer) -> int:\n        if self.max_size is not None:\n            if self.tell() + len(b) > self.max_size:\n                raise ValueError(\n                    f\"The write operation exceeds the configured max_size of {self.max_size} bytes.\"\n                )\n\n        self.copy_to.write(b)\n        return super().write(b)\n>>> END"
+}

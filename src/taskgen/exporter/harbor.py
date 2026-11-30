@@ -86,8 +86,21 @@ APP_DIR = Path("/app")
 def _write_reward(reward: float, summary: dict) -> None:
     VERIFIER_DIR.mkdir(parents=True, exist_ok=True)
     (VERIFIER_DIR / "reward.txt").write_text(f"{{reward}}\\n", encoding="utf-8")
+    # Harbor 0.25.x Verifier._parse_reward_json rejects non-(int|float) values (e.g. lists).
+    numeric_payload = {{
+        "reward": float(reward),
+        **{{
+            k: (1 if v else 0) if isinstance(v, bool) else v
+            for k, v in summary.items()
+            if isinstance(v, (int, float))
+        }},
+    }}
     (VERIFIER_DIR / "reward.json").write_text(
-        json.dumps({{"reward": reward, **summary}}, indent=2),
+        json.dumps(numeric_payload, indent=2),
+        encoding="utf-8",
+    )
+    (VERIFIER_DIR / "details.json").write_text(
+        json.dumps({{"reward": float(reward), **summary}}, indent=2),
         encoding="utf-8",
     )
 
@@ -143,30 +156,50 @@ def main() -> int:
         print(feat_proc.stderr, file=sys.stderr)
 
     f2p_list = json.loads((TESTS_DIR / "fail_to_pass.json").read_text(encoding="utf-8"))
-    passed = 0
-    total = len(f2p_list)
+    p2p_list = json.loads((TESTS_DIR / "pass_to_pass.json").read_text(encoding="utf-8"))
+    f2p_names = [item.split("::")[-1].split("[")[0] for item in f2p_list]
+    p2p_feature_names = [
+        item.split("::")[-1].split("[")[0]
+        for item in p2p_list
+        if item.startswith("tests/{feature_test_filename}::")
+    ]
+
+    case_results: dict[str, list[bool]] = {{}}
     if xml_path.is_file():
         root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
-        cases = list(root.iter("testcase"))
-        if cases:
-            total = max(total, len(cases))
-            passed = sum(
-                1
-                for c in cases
-                if c.find("failure") is None
+        for c in root.iter("testcase"):
+            raw_name = (c.attrib.get("name") or "").strip()
+            base_name = raw_name.split("[")[0]
+            ok = (
+                c.find("failure") is None
                 and c.find("error") is None
                 and c.find("skipped") is None
             )
+            case_results.setdefault(base_name, []).append(ok)
 
-    if total > 0 and passed >= total and feat_proc.returncode == 0:
+    def _passed_all(fn_name: str) -> bool:
+        outcomes = case_results.get(fn_name)
+        return bool(outcomes) and all(outcomes)
+
+    p2p_failed = [name for name in p2p_feature_names if not _passed_all(name)]
+    passed = sum(1 for name in f2p_names if _passed_all(name))
+    total = len(f2p_names)
+
+    if p2p_failed:
+        reward = 0.0
+    elif total <= 0:
+        reward = 0.0
+    elif passed >= total:
         reward = 1.0
     else:
-        reward = 0.0
+        reward = round(passed / total, 4)
 
     _write_reward(
         reward,
         {{
-            "regression_passed": True,
+            "regression_passed": not p2p_failed,
+            "pass_to_pass_failed_count": len(p2p_failed),
+            "pass_to_pass_failed": p2p_failed,
             "feature_passed": passed,
             "feature_total": total,
             "feature_exit_code": feat_proc.returncode,
@@ -238,11 +271,29 @@ def export_harbor_task(
     feature_test_name = f"test_feature_{spec.id}.py"
     _write_lf(tests_dir / feature_test_name, test_suite.code)
 
+    base_passed_names = {
+        node.split("::")[-1].split("[")[0]
+        for node, outcome in (
+            validation.base_run.node_outcomes.items() if validation.base_run else []
+        )
+        if outcome == "PASSED"
+    }
+    all_feature_names = sorted(test_suite.test_requirement_map.keys())
     fail_to_pass = [
         f"tests/{feature_test_name}::{name}"
-        for name in sorted(test_suite.test_requirement_map.keys())
+        for name in all_feature_names
+        if name not in base_passed_names
     ]
-    pass_to_pass = sorted(repo_map.existing_tests)
+    extra_pass_to_pass = [
+        f"tests/{feature_test_name}::{name}"
+        for name in all_feature_names
+        if name in base_passed_names
+    ]
+    # Fallback: if base_run had no per-node parse, preserve all feature tests in fail_to_pass.
+    if not fail_to_pass and all_feature_names:
+        fail_to_pass = [f"tests/{feature_test_name}::{name}" for name in all_feature_names]
+        extra_pass_to_pass = []
+    pass_to_pass = sorted(repo_map.existing_tests) + extra_pass_to_pass
     _write_lf(tests_dir / "fail_to_pass.json", json.dumps(fail_to_pass, indent=2) + "\n")
     _write_lf(tests_dir / "pass_to_pass.json", json.dumps(pass_to_pass, indent=2) + "\n")
     _write_lf(tests_dir / "grade.py", _render_grade_py(feature_test_name))

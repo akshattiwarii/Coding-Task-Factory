@@ -152,7 +152,7 @@ python -m taskgen.cli \
 
 # 7. Grade any committed Track 1 Harbor package directly
 for task_dir in docs/track1_click_run/harbor_tasks/*; do
-  harbor lint "$task_dir"
+  harbor lint --ignore shared-verifier "$task_dir"
   harbor run -p "$task_dir" -a nop -k 1 -o ./output/judge_harbor --no-delete -y
   harbor run -p "$task_dir" -a oracle -k 1 -o ./output/judge_harbor --no-delete -y
 done

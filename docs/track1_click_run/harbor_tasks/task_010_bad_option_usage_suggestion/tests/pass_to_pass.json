@@ -565,7 +565,6 @@
   "tests/test_utils/test_style.py::test_styling_invalid_color",
   "tests/test_utils/test_style.py::test_unstyle_exception_message",
   "tests/test_utils/test_style.py::test_unstyle_other_ansi",
-  "tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_constructor_signature",
-  "tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_default_formatter",
-  "tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_no_hint_default"
+  "tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_format_message_without_suggestion",
+  "tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_no_suggestion_in_cli"
 ]

@@ -1,6 +1,6 @@
 import pytest
 import click
-from click import Context, Command, Group
+from click import Context, Command
 from click.testing import CliRunner
 
 @pytest.mark.req("R1")
@@ -49,13 +49,13 @@ def test_context_depth_with_cli_runner():
     @cli.group()
     @click.pass_context
     def sub(ctx):
-        # Subcommand group
+        # Subcommand (Group)
         assert ctx.depth == 1
 
     @sub.command()
     @click.pass_context
     def subsub(ctx):
-        # Sub-subcommand
+        # Sub-subcommand (Command)
         assert ctx.depth == 2
 
     runner = CliRunner()

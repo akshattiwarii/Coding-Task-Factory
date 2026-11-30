@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -425,7 +426,7 @@ class TaskValidator:
                     )
                     last_solution = solution
                 except (SolutionGenerationError, LLMError) as exc:
-                    error_feedback = str(exc)
+                    error_feedback = _normalize_feedback_for_prompt(str(exc))
                     last_result = ValidationResult(
                         task_id=spec.id,
                         accepted=False,
@@ -450,7 +451,7 @@ class TaskValidator:
                     )
                     last_tests = test_suite
                 except (TestGenerationError, LLMError) as exc:
-                    error_feedback = str(exc)
+                    error_feedback = _normalize_feedback_for_prompt(str(exc))
                     reason = (
                         RejectionReason.MISSING_REQUIREMENT_MARKERS
                         if "req" in error_feedback.lower()
@@ -486,7 +487,7 @@ class TaskValidator:
             if result.accepted:
                 return solution, test_suite, result
 
-            error_feedback = (
+            error_feedback = _normalize_feedback_for_prompt(
                 f"Validation failed with {result.rejection_reason}: {result.rejection_detail}"
             )
 
@@ -506,3 +507,17 @@ class TaskValidator:
                 ),
             )
         return last_solution, last_tests, last_result
+
+
+def _normalize_feedback_for_prompt(text: str) -> str:
+    """Strip volatile pytest timing, temp-dir, and object-address noise for cache stability."""
+    cleaned = re.sub(r"\bin\s+\d+\.\d+s\b", "in <TIME>", text)
+    cleaned = re.sub(r"taskgen_val_[A-Za-z0-9_-]+", "taskgen_val_<TMP>", cleaned)
+    cleaned = re.sub(r"pytest-\d+", "pytest-<N>", cleaned)
+    cleaned = re.sub(r"0x[0-9a-fA-F]+", "0x<ADDR>", cleaned)
+    cleaned = re.sub(
+        r"[A-Za-z]:\\[^\s'\"]*taskgen_val_<TMP>|/tmp/[^\s'\"]*taskgen_val_<TMP>",
+        "<TMP_WS>",
+        cleaned,
+    )
+    return cleaned

@@ -6,10 +6,10 @@ from click.testing import CliRunner
 def test_choice_disallow_empty_init():
     """Verify that Choice accepts the disallow_empty parameter."""
     choice = click.Choice(["a", "b"], disallow_empty=True)
-    assert choice.disallow_empty is True
+    assert getattr(choice, "disallow_empty", None) is True
     
     choice_default = click.Choice(["a", "b"])
-    assert choice_default.disallow_empty is False
+    assert getattr(choice_default, "disallow_empty", None) is False
 
 @pytest.mark.req("R2")
 def test_choice_disallow_empty_validation():
@@ -24,7 +24,7 @@ def test_choice_disallow_empty_validation():
     # Test empty string input
     result = runner.invoke(cli, ["--val", ""])
     assert result.exit_code != 0
-    assert "Value cannot be empty." in result.output
+    assert "Value cannot be empty" in result.output
 
     # Test valid input
     result = runner.invoke(cli, ["--val", "a"])
@@ -41,7 +41,7 @@ def test_choice_disallow_empty_false_behavior():
     def cli(val):
         click.echo(val)
 
-    # If "" is not in choices, it should fail with standard error
+    # If "" is not in choices, it should fail with standard "is not one of" error
     result = runner.invoke(cli, ["--val", ""])
     assert result.exit_code != 0
     assert "is not one of" in result.output
@@ -59,7 +59,7 @@ def test_choice_disallow_empty_with_empty_in_choices():
     # Even if "" is in the list, disallow_empty=True should trigger validation failure
     result = runner.invoke(cli, ["--val", ""])
     assert result.exit_code != 0
-    assert "Value cannot be empty." in result.output
+    assert "Value cannot be empty" in result.output
 
     # But 'a' should still work
     result = runner.invoke(cli, ["--val", "a"])
@@ -74,7 +74,6 @@ def test_choice_disallow_empty_false_with_empty_in_choices():
     @click.command()
     @click.option("--val", type=click.Choice(["", "a"], disallow_empty=False))
     def cli(val):
-        # Use a marker to distinguish empty string from None
         if val == "":
             click.echo("val:EMPTY")
         else:

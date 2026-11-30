@@ -33,39 +33,38 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.64s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.67s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
 cachedir: .pytest_cache
 rootdir: /tests
-collecting ... collected 6 items
+collecting ... collected 5 items
 
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter FAILED [ 16%]
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter_with_param FAILED [ 33%]
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_default_formatter PASSED [ 50%]
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_integration FAILED [ 66%]
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_no_hint_default PASSED [ 83%]
-../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_constructor_signature PASSED [100%]
+../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_constructor_signature FAILED [ 20%]
+../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_format_message_with_suggestion FAILED [ 40%]
+../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_format_message_without_suggestion PASSED [ 60%]
+../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_in_cli FAILED [ 80%]
+../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_no_suggestion_in_cli PASSED [100%]
 
 =================================== FAILURES ===================================
-______________________ test_badparameter_custom_formatter ______________________
-/tests/test_feature_task_011_badparameter_custom_formatter.py:12: in test_badparameter_custom_formatter
-    err = BadParameter(
-E   TypeError: BadParameter.__init__() got an unexpected keyword argument 'format_func'
-________________ test_badparameter_custom_formatter_with_param _________________
-/tests/test_feature_task_011_badparameter_custom_formatter.py:34: in test_badparameter_custom_formatter_with_param
-    err = BadParameter(
-E   TypeError: BadParameter.__init__() got an unexpected keyword argument 'format_func'
-________________________ test_badparameter_integration _________________________
-/tests/test_feature_task_011_badparameter_custom_formatter.py:66: in test_badparameter_integration
-    assert result.exit_code == 2
-E   assert 1 == 2
-E    +  where 1 = <Result TypeError("BadParameter.__init__() got an unexpected keyword argument 'format_func'")>.exit_code
+_________________ test_bad_option_usage_constructor_signature __________________
+/tests/test_feature_task_010_bad_option_usage_suggestion.py:15: in test_bad_option_usage_constructor_signature
+    e2 = BadOptionUsage("foo", "message", suggested_usage="--bar")
+E   TypeError: BadOptionUsage.__init__() got an unexpected keyword argument 'suggested_usage'
+_____________ test_bad_option_usage_format_message_with_suggestion _____________
+/tests/test_feature_task_010_bad_option_usage_suggestion.py:23: in test_bad_option_usage_format_message_with_suggestion
+    e = BadOptionUsage("foo", "Invalid usage", suggested_usage="--bar")
+E   TypeError: BadOptionUsage.__init__() got an unexpected keyword argument 'suggested_usage'
+_________________________ test_bad_option_usage_in_cli _________________________
+/tests/test_feature_task_010_bad_option_usage_suggestion.py:48: in test_bad_option_usage_in_cli
+    assert "Error: Invalid option" in result.output
+E   assert 'Error: Invalid option' in ''
+E    +  where '' = <Result TypeError("BadOptionUsage.__init__() got an unexpected keyword argument 'suggested_usage'")>.output
 ------------------ generated xml file: /tmp/feature_junit.xml ------------------
 =========================== short test summary info ============================
-FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter
-FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_custom_formatter_with_param
-FAILED ../tests/test_feature_task_011_badparameter_custom_formatter.py::test_badparameter_integration
-========================= 3 failed, 3 passed in 0.05s ==========================
+FAILED ../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_constructor_signature
+FAILED ../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_format_message_with_suggestion
+FAILED ../tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_in_cli
+========================= 3 failed, 2 passed in 0.05s ==========================
 

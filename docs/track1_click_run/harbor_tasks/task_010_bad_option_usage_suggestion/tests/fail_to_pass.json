@@ -1,0 +1,5 @@
+[
+  "tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_constructor_signature",
+  "tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_format_message_with_suggestion",
+  "tests/test_feature_task_010_bad_option_usage_suggestion.py::test_bad_option_usage_in_cli"
+]

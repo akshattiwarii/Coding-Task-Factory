@@ -280,3 +280,17 @@ def test_docker_runner_uses_utf8_decoding_and_container_env(tmp_path: Path, monk
     assert "_run_mutmut.py" in inner_script
     assert "tomllib.load" in inner_script
     assert "MUTMUT_NO_CACHE" in inner_script
+
+
+def test_normalize_feedback_strips_timing_and_temp_paths():
+    from taskgen.validator.gate import _normalize_feedback_for_prompt
+
+    a = (
+        "Run 1/3 failed in C:\\Temp\\taskgen_val_ab12cd\\base at 0x7f12ab:\n"
+        "== 1 failed, 2 passed in 0.02s =="
+    )
+    b = (
+        "Run 1/3 failed in C:\\Temp\\taskgen_val_zz99xx\\base at 0xdeadbeef:\n"
+        "== 1 failed, 2 passed in 0.19s =="
+    )
+    assert _normalize_feedback_for_prompt(a) == _normalize_feedback_for_prompt(b)

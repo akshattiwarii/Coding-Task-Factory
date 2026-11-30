@@ -1,9 +1,9 @@
-$ harbor run -p task_011_badparameter_custom_formatter -a nop -k 1 --no-delete -y
+$ harbor run -p task_010_bad_option_usage_suggestion -a nop -k 1 --no-delete -y
 exit_code=0
 reward=0.0
 
 --- STDOUT ---
-  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:12 0:00:00
+  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:13 0:00:00
 adhoc • nop
 ┌────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬────────┐
 │ Trials │ Except… │ Featur… │ Featur… │ Featur… │ Pass_T… │ Regres… │ Reward │
@@ -23,16 +23,16 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 12s
+Total runtime: 13s
 Results written to 
 C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_011_badparameter_custom_formatter\nop\2026-12-01__00-25-27\result.json
+task_010_bad_option_usage_suggestion\nop\2026-12-01__00-51-20\result.json
 Inspect results by running `harbor view 
 C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_011_badparameter_custom_formatter\nop`
+task_010_bad_option_usage_suggestion\nop`
 Share results by running `harbor upload 
 C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_011_badparameter_custom_formatter\nop\2026-12-01__00-25-27`
+task_010_bad_option_usage_suggestion\nop\2026-12-01__00-51-20`
 
 
 --- STDERR ---

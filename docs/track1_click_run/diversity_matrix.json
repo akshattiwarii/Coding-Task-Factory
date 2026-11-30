@@ -1,12 +1,6 @@
 [
 {
   "task_type": "add_feature",
-  "domain_entity": "badparameter",
-  "difficulty": "medium",
-  "count": 1
-},
-{
-  "task_type": "add_feature",
   "domain_entity": "clickexception",
   "difficulty": "medium",
   "count": 1
@@ -14,6 +8,12 @@
 {
   "task_type": "add_feature",
   "domain_entity": "context",
+  "difficulty": "easy",
+  "count": 1
+},
+{
+  "task_type": "add_validation",
+  "domain_entity": "badoptionusage",
   "difficulty": "easy",
   "count": 1
 },

@@ -1,6 +1,6 @@
 --- a/src/click/core.py
 +++ b/src/click/core.py
-@@ -518,6 +518,16 @@
+@@ -518,6 +518,15 @@
          self._exit_stack = ExitStack()
  
      @property
@@ -10,7 +10,6 @@
 +        """
 +        if self.parent is None:
 +            return 0
-+
 +        return self.parent.depth + 1
 +
 +    @property

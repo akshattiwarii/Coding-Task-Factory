@@ -59,7 +59,7 @@ def main() -> int:
 
     # 2. Run generated feature tests (fail_to_pass)
     xml_path = Path("/tmp/feature_junit.xml")
-    feat_test = TESTS_DIR / 'test_feature_task_011_badparameter_custom_formatter.py'
+    feat_test = TESTS_DIR / 'test_feature_task_010_bad_option_usage_suggestion.py'
     feat_proc = subprocess.run(
         [
             sys.executable,
@@ -91,7 +91,7 @@ def main() -> int:
     p2p_feature_names = [
         item.split("::")[-1].split("[")[0]
         for item in p2p_list
-        if item.startswith("tests/test_feature_task_011_badparameter_custom_formatter.py::")
+        if item.startswith("tests/test_feature_task_010_bad_option_usage_suggestion.py::")
     ]
 
     case_results: dict[str, list[bool]] = {}

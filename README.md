@@ -45,7 +45,7 @@ flowchart LR
 
 ## Track 1 Results on `pallets/click` (`gemini-3.1-flash-lite` + Docker + Harbor `0.25.0`)
 
-Verified run (`--repo ./repos/click --track 1 --n 14 --target-accepted 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --no-calibrate`) starting from `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (`64` files, `27,846` LOC, `566` recorded `pass_to_pass` Click test nodes plus pass-on-base backward-compat tests moved automatically from `test_feature_*.py`):
+Verified run (`--repo ./repos/click --track 1 --n 15 --target-accepted 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --no-calibrate`) starting from `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (`64` files, `27,846` LOC, `566` recorded `pass_to_pass` Click test nodes plus pass-on-base backward-compat tests moved automatically from `test_feature_*.py`):
 
 | Accepted Task ID | Type | Entity (`Module`) | F2P / Extra P2P | Repeat Runs | `mutmut` Score | Harbor `nop` | Harbor `oracle` | Artifacts & Logs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -53,17 +53,16 @@ Verified run (`--repo ./repos/click --track 1 --n 14 --target-accepted 5 --seed 
 | `task_002_choice_disallow_empty` | `add_validation` | `paramtype` (`types.py`) | `5` / `0` | `3x PASS` | **75.0%** (6/8) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_002_choice_disallow_empty/instruction.md), [`logs`](docs/track1_click_run/logs/task_002_choice_disallow_empty_oracle.log) |
 | `task_005_add_hint_to_clickexception` | `add_feature` | `clickexception` (`exceptions.py`) | `4` / `1` | `3x PASS` | **100.0%** (2/2) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_005_add_hint_to_clickexception/instruction.md), [`logs`](docs/track1_click_run/logs/task_005_add_hint_to_clickexception_oracle.log) |
 | `task_008_argument_help_caching` | `performance_fix` | `argument` (`core.py`) | `4` / `0` | `3x PASS` | **70.0%** (7/10) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_008_argument_help_caching/instruction.md), [`logs`](docs/track1_click_run/logs/task_008_argument_help_caching_oracle.log) |
-| `task_011_badparameter_custom_formatter` | `add_feature` | `badparameter` (`exceptions.py`) | `3` / `3` | `3x PASS` | **87.5%** (7/8) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_011_badparameter_custom_formatter/instruction.md), [`logs`](docs/track1_click_run/logs/task_011_badparameter_custom_formatter_oracle.log) |
+| `task_010_bad_option_usage_suggestion` | `add_validation` | `badoptionusage` (`exceptions.py`) | `3` / `2` | `3x PASS` | **75.0%** (3/4) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_010_bad_option_usage_suggestion/instruction.md), [`logs`](docs/track1_click_run/logs/task_010_bad_option_usage_suggestion_oracle.log) |
 
-- **Overall Click Yield**: `5/11` candidates accepted (`45.5%`), spanning `3` task types and `3` Click core modules (`core.py`, `types.py`, `exceptions.py`). Every Harbor trial finished with `Exceptions: 0` (`nop = 0/F2P -> 0.0`, `oracle = F2P/F2P -> 1.0`).
+- **Overall Click Yield**: `5/10` candidates accepted (`50.0%`), spanning `3` task types and `3` Click core modules (`core.py`, `types.py`, `exceptions.py`). Every Harbor trial finished with `Exceptions: 0` (`nop = 0/F2P -> 0.0`, `oracle = F2P/F2P -> 1.0`).
 - **Committed Artifacts ([`docs/track1_click_run/`](docs/track1_click_run/))**: Complete Harbor task directories ([`harbor_tasks/`](docs/track1_click_run/harbor_tasks/)), standard bundles ([`bundles/`](docs/track1_click_run/bundles/)), full Harbor `nop`/`oracle` execution & verifier logs ([`logs/`](docs/track1_click_run/logs/)), [`report.html`](docs/track1_click_run/report.html), [`report.json`](docs/track1_click_run/report.json), [`diversity_matrix.json`](docs/track1_click_run/diversity_matrix.json), and [`rejections.jsonl`](docs/track1_click_run/rejections.jsonl).
 
-### Rejection & Novelty Verification Evidence (`6/11` Caught by Gates)
+### Rejection & Novelty Verification Evidence (`5/10` Caught by Gates)
 
 | Gate Code | Count | Concrete Cause Logged |
 | --- | --- | --- |
-| `TESTS_FAILED_WITH_SOLUTION` | 5 | Blind `testgen` mismatches on `shellcomplete`, `clirunner`, `helpformatter`, `abort`, and `badargumentusage` (e.g., strict regex `exceeds the col_max limit` vs `"exceeds the configured col_max"`, missing `exit_code` propagation, un-specced kwargs) |
-| `LOW_MUTATION_SCORE` | 1 | `task_010_bad_option_usage_suggestion` passed `3x` functionally but killed only **50.0%** (2/4) mutants (`exceptions.py:330` survived < `60%` gate) |
+| `TESTS_FAILED_WITH_SOLUTION` | 5 | Blind `testgen` mismatches on `shellcomplete`, `clirunner`, `helpformatter`, `abort`, and `badargumentusage` (e.g., strict regex mismatches, missing `exit_code` propagation, un-specced kwargs) |
 | `FEATURE_ALREADY_EXISTS` / `NON_FEATURE_TASK` | Verified Gate | Verified via `pytest` + live Click probes: rejects base methods (`Context.get_parameter_source`), upstream Click additions (`CliRunner.invoke(..., context_settings=...)`, `Parameter.spec`), and private-only internal refactors (`_version_checked` replacing earlier `task_012`) |
 
 ---
@@ -125,7 +124,7 @@ pytest tests -v
 python -m taskgen.cli \
   --repo ./repos/click \
   --track 1 \
-  --n 14 \
+  --n 15 \
   --target-accepted 5 \
   --seed 42 \
   --phase 4 \
@@ -176,6 +175,6 @@ Before adapting to Track 1 (`pallets/click` + Harbor), the same verification fun
 ### Models Declared & Limitations
 
 - **Primary Generator Model**: `gemini-3.1-flash-lite` via Google Gemini Developer API (chosen over `gemini-4-hydrogen`, whose free-tier quota capped at `20 req/day`, and local `qwen2.5-coder-7b-instruct` which scored `0/5` in early probes).
-- **Blind Test Generation Alignment**: Keeping `testgen` strictly blind to `solution/fix.patch` prevents data leakage, which causes speculative assertion mismatches (`TESTS_FAILED_WITH_SOLUTION`: `5/11` in the Click run) whenever `TaskSpec` omits exact exception message templates or return-value conventions.
+- **Blind Test Generation Alignment**: Keeping `testgen` strictly blind to `solution/fix.patch` prevents data leakage, which causes speculative assertion mismatches (`TESTS_FAILED_WITH_SOLUTION`: `5/10` in the Click run) whenever `TaskSpec` omits exact exception message templates or return-value conventions.
 - **`mutmut 2.5.1` on Modern `pyproject.toml` + Windows**: `mutmut` executes inside Linux Docker containers (`--network=none`, `PYTHONUTF8=1`) with an in-container `tomllib` shim for `toml.load` and `pre_mutation` scoping to solution-touched lines. If `.mutmut-cache` fails in Docker mode, tasks reject cleanly (`MUTATION_RUN_FAILED`).
-- **Deterministic Replay Cache**: `.taskgen_cache/` (`290` sanitized JSON files, verified zero keys) lets reviewers reproduce exact LLM outputs offline with zero API quota while re-running live Docker + Harbor verification.
+- **Deterministic Replay Cache**: `.taskgen_cache/` (`318` sanitized JSON files, verified zero keys) lets reviewers reproduce exact LLM outputs offline with zero API quota while re-running live Docker + Harbor verification.

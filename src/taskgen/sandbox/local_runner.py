@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -102,14 +103,19 @@ class LocalSandboxRunner(SandboxRunner):
         min_score: float = 0.60,
         timeout_seconds: int = 180,
     ) -> MutationResult:
-        """Run mutmut locally if POSIX/mutmut is available; report skipped on Windows."""
-        if os.name == "nt":
+        """Run mutmut locally if POSIX/mutmut is available; otherwise report skipped."""
+        if os.name == "nt" or shutil.which("mutmut") is None:
+            reason = (
+                "mutmut requires Linux/Docker (fork/signal not supported on Windows)"
+                if os.name == "nt"
+                else "mutmut is not installed locally (install .[full] or use Docker mode)"
+            )
             return MutationResult(
                 ran=False,
                 total_mutants=0,
                 score=0.0,
                 passed_threshold=False,
-                summary="mutmut requires Linux/Docker (fork/signal not supported on Windows)",
+                summary=reason,
             )
         paths_arg = ",".join(f for f in target_files if f.endswith(".py"))
         runner_arg = (

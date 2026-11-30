@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "testgen_task_004_notebook_name_length_limit_a2_s1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "```python\nimport sys\nfrom pathlib import Path\nimport pytest\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\nfrom app import create_app\n\n@pytest.fixture()\ndef client():\n    app = create_app()\n    app.config[\"TESTING\"] = True\n    return app.test_client()\n\n@pytest.mark.req(\"R1\")\ndef test_create_notebook_valid_length(client):\n    # Test boundary: exactly 50 characters\n    name = \"a\" * 50\n    resp = client.post(\"/notebooks\", json={\"name\": name})\n    assert resp.status_code == 201\n    data = resp.get_json()\n    assert data[\"name\"] == name\n    assert \"id\" in data\n\n@pytest.mark.req(\"R1\")\ndef test_create_notebook_too_long(client):\n    # Test boundary: 51 characters\n    name = \"a\" * 51\n    resp = client.post(\"/notebooks\", json={\"name\": name})\n    assert resp.status_code == 400\n    data = resp.get_json()\n    assert \"error\" in data\n    assert isinstance(data[\"error\"], str)\n\n@pytest.mark.req(\"R1\")\ndef test_create_notebook_short_valid(client):\n    # Test minimal valid length\n    name = \"A\"\n    resp = client.post(\"/notebooks\", json={\"name\": name})\n    assert resp.status_code == 201\n    data = resp.get_json()\n    assert data[\"name\"] == name\n\n@pytest.mark.req(\"R1\")\ndef test_create_notebook_empty_name(client):\n    # Existing behavior: empty name should still fail (as per store.py logic)\n    resp = client.post(\"/notebooks\", json={\"name\": \"\"})\n    assert resp.status_code == 400\n    data = resp.get_json()\n    assert \"error\" in data\n```"
+}

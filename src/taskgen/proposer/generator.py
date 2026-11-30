@@ -1,0 +1,203 @@
+"""Generate structured JSON task specifications validated against TaskSpec."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from pydantic import ValidationError
+
+from taskgen.llm import LLMClient
+from taskgen.schemas import Difficulty, RepoMap, TaskSpec, TaskType
+
+SYSTEM_PROMPT = """You are a senior software engineering benchmark designer.
+Given a repository map, propose ONE realistic, self-contained coding task specification.
+Return ONLY valid JSON matching this exact schema (no markdown commentary outside JSON):
+{
+  "id": "task_001_short_slug",
+  "title": "Concise task title",
+  "task_type": (
+    "add_feature | fix_injected_bug | refactor | "
+    "add_validation | add_endpoint | performance_fix"
+  ),
+  "domain_entity": "cart | order | product | user | ...",
+  "difficulty": "easy | medium | hard",
+  "requirements": [
+    {
+      "id": "R1",
+      "description": "Concrete requirement behavior",
+      "acceptance_criteria": "Observable test criterion"
+    }
+  ],
+  "acceptance_criteria": ["High-level verifiable outcome"],
+  "files_likely_touched": ["relative/path.py"],
+  "constraints": ["Backwards compatibility or technical constraint"]
+}
+"""
+
+
+def extract_json_object(raw_text: str) -> str:
+    """Extract a JSON object from raw LLM output, stripping thinking tags and markdown fences."""
+    cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
+    fence_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence_match:
+        return fence_match.group(1).strip()
+
+    first_brace = cleaned.find("{")
+    last_brace = cleaned.rfind("}")
+    if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+        return cleaned[first_brace : last_brace + 1]
+    return cleaned
+
+
+class SpecGenerationError(RuntimeError):
+    """Raised when the proposer fails to produce a valid TaskSpec after retries."""
+
+
+class TaskProposer:
+    """Produces schema-validated TaskSpec instances from a RepoMap."""
+
+    def __init__(self, llm: LLMClient, max_schema_retries: int = 3) -> None:
+        self.llm = llm
+        self.max_schema_retries = max_schema_retries
+
+    @staticmethod
+    def _summarize_repo(repo_map: RepoMap) -> str:
+        from pathlib import Path
+
+        root = Path(repo_map.root_path)
+        modules_summary = []
+        code_snippets: dict[str, str] = {}
+        char_budget = 16000
+        non_test_mods = [m for m in repo_map.modules if not m.is_test]
+        per_file_cap = max(2500, char_budget // max(1, len(non_test_mods)))
+        for mod in non_test_mods:
+            modules_summary.append(
+                {
+                    "path": mod.path,
+                    "classes": [
+                        {
+                            "name": c.name,
+                            "methods": [f"{m.name}({', '.join(m.args)})" for m in c.methods],
+                        }
+                        for c in mod.classes
+                    ],
+                    "functions": [f"{f.name}({', '.join(f.args)})" for f in mod.functions],
+                    "routes": [f"{','.join(r.methods)} {r.path}" for r in mod.routes],
+                }
+            )
+            mod_file = root / mod.path
+            if mod_file.is_file() and char_budget > 0:
+                txt = mod_file.read_text(encoding="utf-8")[: min(per_file_cap, char_budget)]
+                code_snippets[mod.path] = txt
+                char_budget -= len(txt)
+        return json.dumps(
+            {
+                "repo_name": repo_map.repo_name,
+                "domain_entities": repo_map.domain_entities,
+                "dependencies": repo_map.dependencies,
+                "modules": modules_summary,
+                "current_source_overview": code_snippets,
+            },
+            indent=2,
+        )
+
+    def propose(
+        self,
+        repo_map: RepoMap,
+        *,
+        task_index: int = 1,
+        task_type: TaskType = TaskType.ADD_FEATURE,
+        domain_entity: str | None = None,
+        difficulty: Difficulty | None = None,
+        avoid_titles: list[str] | None = None,
+    ) -> TaskSpec:
+        """Propose a single validated TaskSpec, retrying if JSON or schema validation fails."""
+        entity_hint = domain_entity or repo_map.domain_entities[
+            (task_index - 1) % len(repo_map.domain_entities)
+        ]
+        diff_hint = difficulty or Difficulty.MEDIUM
+        avoid_block = ""
+        if avoid_titles:
+            avoid_block = f"\nAvoid duplicating these existing task titles: {avoid_titles}\n"
+
+        type_guidance = {
+            TaskType.ADD_FEATURE: (
+                "Propose a NEW feature (new endpoint or new option/field) clearly NOT in "
+                "current_source_overview."
+            ),
+            TaskType.ADD_ENDPOINT: (
+                "Propose a NEW HTTP route (GET/POST/PUT/DELETE) on an existing entity that "
+                "currently returns 404 on the base repo."
+            ),
+            TaskType.ADD_VALIDATION: (
+                "Propose a NEW input validation or duplicate/conflict guard returning HTTP 400 "
+                "or 409 that the base code does NOT currently reject."
+            ),
+            TaskType.FIX_INJECTED_BUG: (
+                "Do NOT claim an existing working function has a math bug. Instead specify a "
+                "concrete missing edge-case guard or missing update operation (e.g. "
+                "PUT /cart/<user_id>/items/<product_id> handling quantity=0 or negative inputs, "
+                "or rejecting invalid state transitions) that currently returns 404/wrong status."
+            ),
+            TaskType.REFACTOR: (
+                "Propose a testable behavior/API enhancement (e.g. sorting, summary fields in "
+                "JSON response, or normalized output formatting) not yet returned by the base repo."
+            ),
+            TaskType.PERFORMANCE_FIX: (
+                "Propose adding query filtering, pagination (limit/offset + total_count), or "
+                "batch/summary lookup on an endpoint that currently returns all records."
+            ),
+        }.get(task_type, "Propose concrete NEW observable behavior.")
+
+        existing_routes = [
+            f"{','.join(r.methods)} {r.path}"
+            for m in repo_map.modules
+            if not m.is_test
+            for r in m.routes
+        ]
+        base_prompt = (
+            f"Repository structure and current code:\n{self._summarize_repo(repo_map)}\n\n"
+            f"Already implemented routes (do NOT re-propose these existing behaviors): "
+            f"{existing_routes}\n"
+            f"Design task #{task_index} with:\n"
+            f"- task_type: {task_type.value}\n"
+            f"- domain_entity: {entity_hint}\n"
+            f"- difficulty: {diff_hint.value}\n"
+            f"- id prefix: task_{task_index:03d}_\n"
+            f"- guidance: {type_guidance}\n"
+            f"{avoid_block}"
+            "Keep the task focused (1-2 clear requirements R1, R2) with exact HTTP methods, URL "
+            "paths, status codes, and JSON keys. Only reference routes in `routes` OR explicitly "
+            "specify the exact new HTTP method and URL path in the requirement."
+        )
+
+        last_error = ""
+        prompt = base_prompt
+        for attempt in range(1, self.max_schema_retries + 1):
+            raw = self.llm.complete(
+                SYSTEM_PROMPT,
+                prompt,
+                tag=f"proposer_t{task_index}_a{attempt}",
+            )
+            json_str = extract_json_object(raw)
+            try:
+                data = json.loads(json_str)
+                if isinstance(data, dict):
+                    if isinstance(data.get("task_type"), str):
+                        data["task_type"] = data["task_type"].strip().lower()
+                    if isinstance(data.get("difficulty"), str):
+                        data["difficulty"] = data["difficulty"].strip().lower()
+                return TaskSpec.model_validate(data)
+            except (json.JSONDecodeError, ValidationError) as exc:
+                last_error = str(exc)
+                prompt = (
+                    f"{base_prompt}\n\n"
+                    f"Your previous output failed JSON/schema validation:\n{last_error}\n"
+                    "Fix the JSON structure and return ONLY valid JSON."
+                )
+
+        raise SpecGenerationError(
+            f"Failed to produce a valid TaskSpec after {self.max_schema_retries} attempts: "
+            f"{last_error}"
+        )

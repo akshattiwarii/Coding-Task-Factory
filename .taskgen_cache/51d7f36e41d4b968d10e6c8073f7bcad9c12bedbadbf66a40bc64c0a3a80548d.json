@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_notebook_name_length_limit\",\n  \"title\": \"Add length validation for notebook names\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"notebook\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Validate that the 'name' field provided in the POST /notebooks request body does not exceed 50 characters.\",\n      \"acceptance_criteria\": \"The API returns a 400 Bad Request status code and an error message when the provided notebook name is longer than 50 characters.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Notebook creation fails with HTTP 400 if the name length exceeds 50 characters.\",\n    \"Notebook creation succeeds for names with 50 or fewer characters.\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing behavior for valid names.\",\n    \"The error response should be a JSON object with an 'error' key.\"\n  ]\n}"
+}

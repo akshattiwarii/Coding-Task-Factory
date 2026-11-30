@@ -1,0 +1,8 @@
+{
+  "provider": "local-synthesizer",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\"id\": \"task_001_cart_discount\", \"title\": \"Add promo code discount support to cart and order checkout\", \"task_type\": \"add_feature\", \"domain_entity\": \"cart\", \"difficulty\": \"medium\", \"requirements\": [{\"id\": \"R1\", \"description\": \"Users can apply a promo code (SAVE10 for 10% off or SAVE20 for 20% off) to their shopping cart via POST /cart/<user_id>/promo.\", \"acceptance_criteria\": \"POST /cart/<user_id>/promo returns 200 with discount_percent for valid codes and 400 for invalid codes.\"}, {\"id\": \"R2\", \"description\": \"GET /cart/<user_id> and POST /orders reflect the applied promo discount using integer floor division, and reset promo_code after order creation.\", \"acceptance_criteria\": \"GET /cart/<user_id> includes discount_cents and discounted total_cents; POST /orders creates order with discounted total_cents and resets promo.\"}], \"acceptance_criteria\": [\"POST /cart/<user_id>/promo validates SAVE10 and SAVE20.\", \"GET /cart/<user_id> returns discount_cents and discounted total_cents.\", \"POST /orders applies discount to total_cents and clears cart promo.\"], \"files_likely_touched\": [\"models.py\", \"store.py\", \"routes.py\"], \"constraints\": [\"Keep existing cart and order endpoints backwards compatible without promo.\", \"Compute discounts in integer cents using floor division.\"]}"
+}

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t7_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_007_product_search\",\n  \"title\": \"Add search functionality to product catalog\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"product\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update the GET /products endpoint to accept an optional 'search' query parameter.\",\n      \"acceptance_criteria\": \"The endpoint filters the product list to include only items where the product name contains the search string (case-insensitive).\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"GET /products?search=keyboard returns products containing 'keyboard' in their name\",\n    \"GET /products?search=MUG returns products containing 'mug' in their name\",\n    \"GET /products without a search parameter continues to return the full list\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing category filtering functionality\",\n    \"Search must be case-insensitive\"\n  ]\n}"
+}

@@ -1,0 +1,60 @@
+--- a/routes.py
++++ b/routes.py
+@@ -72,6 +72,20 @@
+     return jsonify(asdict(_store().get_note(note_id))), 200
+ 
+ 
++@notes_bp.put("/notes/<int:note_id>")
++def update_note(note_id: int):
++    """Update an existing note."""
++    payload = request.get_json(silent=True) or {}
++    note = _store().update_note(
++        note_id=note_id,
++        title=payload.get("title"),
++        body=payload.get("body"),
++        pinned=payload.get("pinned"),
++        tags=payload.get("tags"),
++    )
++    return jsonify(asdict(note)), 200
++
++
+ @notes_bp.delete("/notes/<int:note_id>")
+ def delete_note(note_id: int):
+     """Delete a note by ID."""
+--- a/store.py
++++ b/store.py
+@@ -84,6 +84,34 @@
+             raise NotesError(f"Note {note_id} not found", 404)
+         return note
+ 
++    def update_note(
++        self,
++        note_id: int,
++        title: str | None = None,
++        body: str | None = None,
++        pinned: bool | None = None,
++        tags: list[str] | None = None,
++    ) -> Note:
++        """Update an existing note."""
++        note = self.get_note(note_id)
++
++        if title is not None:
++            clean_title = title.strip()
++            if not clean_title:
++                raise NotesError("Note title cannot be empty", 400)
++            note.title = clean_title
++
++        if body is not None:
++            note.body = body.strip()
++
++        if pinned is not None:
++            note.pinned = bool(pinned)
++
++        if tags is not None:
++            note.tags = list(tags)
++
++        return note
++
+     def list_notes(self, notebook_id: int | None = None) -> list[Note]:
+         """List notes optionally filtered by notebook_id."""
+         items = list(self.notes.values())

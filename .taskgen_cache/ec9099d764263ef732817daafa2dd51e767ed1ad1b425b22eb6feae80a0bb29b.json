@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t9_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_009_cart_detail_view\",\n  \"title\": \"Enhance cart response with product details and line subtotals\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"cart\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Modify the GET /cart/<int:user_id> endpoint to include 'product_name', 'unit_price_cents', and 'line_subtotal_cents' for each item in the 'items' list.\",\n      \"acceptance_criteria\": \"The JSON response for GET /cart/<user_id> must contain the new fields for every item, where line_subtotal_cents equals quantity * unit_price_cents.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure the 'total_cents' field in the response remains accurate and reflects the sum of all 'line_subtotal_cents' values.\",\n      \"acceptance_criteria\": \"The total_cents value in the response must match the sum of all calculated line_subtotal_cents.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"GET /cart/<user_id> returns a detailed JSON object including product names and line-item subtotals.\",\n    \"Existing fields (user_id, total_items, total_cents) remain present in the response.\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing top-level JSON keys in the cart response.\"\n  ]\n}"
+}

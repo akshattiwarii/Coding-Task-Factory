@@ -1,0 +1,39 @@
+{
+  "task_id": "task_001_update_note",
+  "title": "Implement Update Note Endpoint",
+  "task_type": "add_feature",
+  "domain_entity": "note",
+  "difficulty": "easy",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "tree-7a8228b7d1db",
+  "mutation_score": 0.6765,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": 1.0,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Add a PUT /notes/<int:note_id> endpoint to update an existing note's title, body, pinned status, or tags.",
+      "test_ids": [
+        "test_update_note_empty_title",
+        "test_update_note_integrity",
+        "test_update_note_not_found",
+        "test_update_note_partial_fields",
+        "test_update_note_success"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Implement the corresponding update_note method in the NotesStore class.",
+      "test_ids": [
+        "test_update_note_empty_title",
+        "test_update_note_not_found"
+      ],
+      "covered": true
+    }
+  ]
+}

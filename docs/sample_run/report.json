@@ -1,0 +1,163 @@
+{
+  "repo_name": "notes_api",
+  "seed": 42,
+  "total_generated": 5,
+  "total_accepted": 3,
+  "acceptance_rate": 0.6,
+  "rejection_counts": {
+    "LOW_MUTATION_SCORE": 1,
+    "DUPLICATE_TASK": 1
+  },
+  "diversity_matrix": [
+    {
+      "task_type": "add_feature",
+      "domain_entity": "note",
+      "difficulty": "easy",
+      "count": 1
+    },
+    {
+      "task_type": "fix_injected_bug",
+      "domain_entity": "notebook",
+      "difficulty": "medium",
+      "count": 1
+    },
+    {
+      "task_type": "refactor",
+      "domain_entity": "note",
+      "difficulty": "hard",
+      "count": 1
+    }
+  ],
+  "accepted_tasks": [
+    {
+      "task_id": "task_001_update_note",
+      "title": "Implement Update Note Endpoint",
+      "task_type": "add_feature",
+      "domain_entity": "note",
+      "difficulty": "easy",
+      "seed": 42,
+      "model_name": "gemini-3.1-flash-lite",
+      "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+      "sandbox_mode": "docker",
+      "base_commit": "tree-7a8228b7d1db",
+      "mutation_score": 0.6765,
+      "flakiness_passed": true,
+      "repeat_runs": 3,
+      "baseline_solve_rate": 1.0,
+      "traceability": [
+        {
+          "requirement_id": "R1",
+          "description": "Add a PUT /notes/<int:note_id> endpoint to update an existing note's title, body, pinned status, or tags.",
+          "test_ids": [
+            "test_update_note_empty_title",
+            "test_update_note_integrity",
+            "test_update_note_not_found",
+            "test_update_note_partial_fields",
+            "test_update_note_success"
+          ],
+          "covered": true
+        },
+        {
+          "requirement_id": "R2",
+          "description": "Implement the corresponding update_note method in the NotesStore class.",
+          "test_ids": [
+            "test_update_note_empty_title",
+            "test_update_note_not_found"
+          ],
+          "covered": true
+        }
+      ]
+    },
+    {
+      "task_id": "task_002_prevent_duplicate_notebook_names",
+      "title": "Prevent duplicate notebook names",
+      "task_type": "fix_injected_bug",
+      "domain_entity": "notebook",
+      "difficulty": "medium",
+      "seed": 42,
+      "model_name": "gemini-3.1-flash-lite",
+      "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+      "sandbox_mode": "docker",
+      "base_commit": "tree-7a8228b7d1db",
+      "mutation_score": 0.6071,
+      "flakiness_passed": true,
+      "repeat_runs": 3,
+      "baseline_solve_rate": 1.0,
+      "traceability": [
+        {
+          "requirement_id": "R1",
+          "description": "Update the create_notebook logic to check for existing notebooks with the same name (case-insensitive).",
+          "test_ids": [
+            "test_create_duplicate_notebook_name_case_insensitive_fails",
+            "test_create_duplicate_notebook_name_fails",
+            "test_create_empty_notebook_name_fails",
+            "test_create_notebook_with_whitespace_name_handling",
+            "test_create_unique_notebook_name_succeeds",
+            "test_existing_notebooks_remain_unaffected"
+          ],
+          "covered": true
+        }
+      ]
+    },
+    {
+      "task_id": "task_003_note_sorting_and_summary",
+      "title": "Implement sorting and summary fields for notes",
+      "task_type": "refactor",
+      "domain_entity": "note",
+      "difficulty": "hard",
+      "seed": 42,
+      "model_name": "gemini-3.1-flash-lite",
+      "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+      "sandbox_mode": "docker",
+      "base_commit": "tree-7a8228b7d1db",
+      "mutation_score": 0.6471,
+      "flakiness_passed": true,
+      "repeat_runs": 3,
+      "baseline_solve_rate": 1.0,
+      "traceability": [
+        {
+          "requirement_id": "R1",
+          "description": "Enhance GET /notes to support query parameters 'sort_by' (values: 'pinned', 'title') and 'order' (values: 'asc', 'desc').",
+          "test_ids": [
+            "test_notes_invalid_sort_params",
+            "test_notes_sorting_pinned",
+            "test_notes_sorting_title"
+          ],
+          "covered": true
+        },
+        {
+          "requirement_id": "R2",
+          "description": "Add a 'summary' field to the JSON representation of a Note, containing the first 50 characters of the 'body' field.",
+          "test_ids": [
+            "test_note_summary_field"
+          ],
+          "covered": true
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "task_id": "task_004_notebook_name_length_limit",
+      "title": "Add length validation for notebook names",
+      "task_type": "add_validation",
+      "domain_entity": "notebook",
+      "difficulty": "easy",
+      "reason_code": "LOW_MUTATION_SCORE",
+      "detail": "Mutation score 57.9% below threshold 60%: killed=33, timeout=0, survived=24, total=57, score=57.9% (threshold=60%)",
+      "retries_used": 2,
+      "timestamp": "2026-11-30T13:41:56.582388Z"
+    },
+    {
+      "task_id": "task_005_update_note_endpoint",
+      "title": "Implement Update Note Endpoint",
+      "task_type": "add_endpoint",
+      "domain_entity": "note",
+      "difficulty": "medium",
+      "reason_code": "DUPLICATE_TASK",
+      "detail": "Duplicate of task_001_update_note (emb=0.83, ast_diff=1.00)",
+      "retries_used": 0,
+      "timestamp": "2026-11-30T13:42:56.547147Z"
+    }
+  ]
+}

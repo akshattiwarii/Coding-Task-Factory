@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t8_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_008_unique_email_registration\",\n  \"title\": \"Enforce unique email addresses for user registration\",\n  \"task_type\": \"fix_injected_bug\",\n  \"domain_entity\": \"user\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Modify the ShopStore.create_user method to verify that the provided email address is not already registered to another user.\",\n      \"acceptance_criteria\": \"Attempting to register a user with an email that already exists in the store must raise a ShopError with a 409 status code.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure that the registration process remains atomic and does not create duplicate user records.\",\n      \"acceptance_criteria\": \"The user count in the store should not increase when a registration attempt fails due to a duplicate email.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Registration with an existing email returns 409 Conflict\",\n    \"Registration with a unique email succeeds as normal\",\n    \"Existing user validation logic for username and email format remains intact\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing validation for username and email format\",\n    \"Must use the existing ShopError class for error reporting\"\n  ]\n}"
+}

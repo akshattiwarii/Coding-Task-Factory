@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_clear_cart\",\n  \"title\": \"Add endpoint to clear user shopping cart\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"cart\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Implement a DELETE endpoint at /cart/<int:user_id> to remove all items from the user's shopping cart.\",\n      \"acceptance_criteria\": \"The endpoint returns a 200 OK status code with a JSON response containing the user_id and an empty items list.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure the store logic correctly resets the cart items dictionary for the specified user.\",\n      \"acceptance_criteria\": \"A subsequent GET /cart/<int:user_id> request returns 0 total_items and 0 total_cents.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Calling DELETE /cart/<user_id> successfully clears all items from the cart.\",\n    \"The operation handles invalid user IDs by raising a 404 error using the existing ShopError mechanism.\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing error handling for non-existent users.\",\n    \"Must not affect other users' carts.\"\n  ]\n}"
+}

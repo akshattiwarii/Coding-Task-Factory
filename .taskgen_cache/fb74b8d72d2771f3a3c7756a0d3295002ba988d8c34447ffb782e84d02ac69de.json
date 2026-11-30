@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t3_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_003_product_sorting_pagination\",\n  \"title\": \"Add sorting and pagination to product catalog\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"product\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update ShopStore.list_products to support sorting by 'price' or 'name' (asc/desc) and pagination via 'limit' and 'offset' parameters.\",\n      \"acceptance_criteria\": \"The method correctly filters, sorts, and slices the product list based on provided arguments.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update the GET /products route to accept query parameters: sort_by, order, limit, and offset.\",\n      \"acceptance_criteria\": \"The endpoint returns a 400 error for invalid sort fields or negative pagination values, and returns the correctly processed list of products.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"GET /products?sort_by=price&order=desc returns products sorted by price descending\",\n    \"GET /products?limit=2&offset=1 returns a subset of the catalog\",\n    \"Existing category filtering remains functional alongside new parameters\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\",\n    \"routes.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing GET /products calls without parameters\",\n    \"Sorting and pagination logic must be implemented within the ShopStore class\"\n  ]\n}"
+}

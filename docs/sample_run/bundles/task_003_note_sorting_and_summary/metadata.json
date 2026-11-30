@@ -1,0 +1,36 @@
+{
+  "task_id": "task_003_note_sorting_and_summary",
+  "title": "Implement sorting and summary fields for notes",
+  "task_type": "refactor",
+  "domain_entity": "note",
+  "difficulty": "hard",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "tree-7a8228b7d1db",
+  "mutation_score": 0.6471,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": 1.0,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Enhance GET /notes to support query parameters 'sort_by' (values: 'pinned', 'title') and 'order' (values: 'asc', 'desc').",
+      "test_ids": [
+        "test_notes_invalid_sort_params",
+        "test_notes_sorting_pinned",
+        "test_notes_sorting_title"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Add a 'summary' field to the JSON representation of a Note, containing the first 50 characters of the 'body' field.",
+      "test_ids": [
+        "test_note_summary_field"
+      ],
+      "covered": true
+    }
+  ]
+}

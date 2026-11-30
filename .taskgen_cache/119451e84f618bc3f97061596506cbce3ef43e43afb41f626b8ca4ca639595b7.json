@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_prevent_empty_order\",\n  \"title\": \"Prevent creation of orders from empty carts\",\n  \"task_type\": \"fix_injected_bug\",\n  \"domain_entity\": \"order\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update the create_order method in ShopStore to verify that the user's cart contains at least one item before proceeding with order creation.\",\n      \"acceptance_criteria\": \"The system raises a ShopError with status code 400 and message 'Cannot create an order from an empty cart' when attempting to create an order for a user with an empty cart.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"POST /orders returns a 400 Bad Request response when the user's cart is empty.\",\n    \"Existing order creation logic remains functional for carts with items.\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing error handling for non-existent users or invalid IDs.\",\n    \"Do not modify the existing API route signature in routes.py.\"\n  ]\n}"
+}

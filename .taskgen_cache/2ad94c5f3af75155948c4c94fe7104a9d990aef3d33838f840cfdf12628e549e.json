@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t3_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_003_note_sorting_and_summary\",\n  \"title\": \"Implement sorting and summary fields for notes\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"note\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Enhance GET /notes to support query parameters 'sort_by' (values: 'pinned', 'title') and 'order' (values: 'asc', 'desc').\",\n      \"acceptance_criteria\": \"The API returns notes sorted by the specified field and order; default behavior remains unchanged if parameters are missing.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Add a 'summary' field to the JSON representation of a Note, containing the first 50 characters of the 'body' field.\",\n      \"acceptance_criteria\": \"All endpoints returning note objects (GET /notes, GET /notes/<note_id>) include the 'summary' key in the JSON response.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"GET /notes?sort_by=pinned&order=desc returns pinned notes before unpinned notes.\",\n    \"GET /notes/<note_id> returns a JSON object containing the 'summary' field.\",\n    \"Existing functionality for creating and deleting notes remains unaffected.\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\",\n    \"routes.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing API clients by ensuring the 'summary' field is added without removing existing fields.\",\n    \"Sorting logic must be implemented within the NotesStore class to maintain separation of concerns.\"\n  ]\n}"
+}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>taskgen Report — notes_api</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a; color: #e2e8f0; margin: 0; padding: 32px;
+    }
+    h1, h2 { color: #f8fafc; margin-top: 28px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px; margin: 20px 0;
+    }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    .metric { font-size: 28px; font-weight: 700; color: #38bdf8; margin-top: 6px; }
+    .muted { color: #94a3b8; font-size: 13px; }
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 12px;
+      background: #1e293b; border-radius: 8px; overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px;
+    }
+    th { background: #0f172a; color: #94a3b8; text-transform: uppercase; font-size: 12px; }
+    code {
+      background: #0f172a; padding: 2px 6px; border-radius: 4px;
+      font-size: 12px; color: #7dd3fc;
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .badge.err { background: #7f1d1d; color: #fca5a5; }
+    .charts {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>taskgen Verification Report</h1>
+  <p class="muted">
+    Repository: <code>notes_api</code> | Seed: <code>42</code>
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="muted">Generated</div><div class="metric">5</div>
+    </div>
+    <div class="card">
+      <div class="muted">Accepted</div><div class="metric">3</div>
+    </div>
+    <div class="card">
+      <div class="muted">Acceptance Rate</div>
+      <div class="metric">60.0%</div>
+    </div>
+    <div class="card">
+      <div class="muted">Avg Mutation Score</div><div class="metric">64.4%</div>
+    </div>
+    <div class="card">
+      <div class="muted">Flaky Tasks</div><div class="metric">0</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card"><h2>Difficulty Distribution</h2><svg width="480" height="100" role="img"><text x="0" y="24" fill="#cbd5e1" font-size="12">easy</text><rect x="170" y="12" width="260" height="16" rx="4" fill="#34d399"/><text x="438" y="24" fill="#e2e8f0" font-size="12">1</text><text x="0" y="52" fill="#cbd5e1" font-size="12">medium</text><rect x="170" y="40" width="260" height="16" rx="4" fill="#60a5fa"/><text x="438" y="52" fill="#e2e8f0" font-size="12">1</text><text x="0" y="80" fill="#cbd5e1" font-size="12">hard</text><rect x="170" y="68" width="260" height="16" rx="4" fill="#fbbf24"/><text x="438" y="80" fill="#e2e8f0" font-size="12">1</text></svg></div>
+    <div class="card"><h2>Rejection Reasons</h2><svg width="480" height="72" role="img"><text x="0" y="24" fill="#cbd5e1" font-size="12">DUPLICATE_TASK</text><rect x="170" y="12" width="260" height="16" rx="4" fill="#f87171"/><text x="438" y="24" fill="#e2e8f0" font-size="12">1</text><text x="0" y="52" fill="#cbd5e1" font-size="12">LOW_MUTATION_SCORE</text><rect x="170" y="40" width="260" height="16" rx="4" fill="#f87171"/><text x="438" y="52" fill="#e2e8f0" font-size="12">1</text></svg></div>
+  </div>
+
+  <h2>Accepted Task Bundles</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Task ID</th><th>Type</th><th>Entity</th><th>Difficulty</th>
+        <th>Flakiness</th><th>Mutation Score</th><th>Baseline Solve Rate</th>
+      </tr>
+    </thead>
+    <tbody><tr><td><code>task_001_update_note</code></td><td>add_feature</td><td>note</td><td>easy</td><td>3x PASS</td><td>67.7%</td><td>100%</td></tr><tr><td><code>task_002_prevent_duplicate_notebook_names</code></td><td>fix_injected_bug</td><td>notebook</td><td>medium</td><td>3x PASS</td><td>60.7%</td><td>100%</td></tr><tr><td><code>task_003_note_sorting_and_summary</code></td><td>refactor</td><td>note</td><td>hard</td><td>3x PASS</td><td>64.7%</td><td>100%</td></tr></tbody>
+  </table>
+
+  <h2>Diversity Matrix (Type × Entity × Difficulty)</h2>
+  <table>
+    <thead>
+      <tr><th>Task Type</th><th>Domain Entity</th><th>Difficulty</th><th>Count</th></tr>
+    </thead>
+    <tbody><tr><td>add_feature</td><td>note</td><td>easy</td><td>1</td></tr>
+<tr><td>fix_injected_bug</td><td>notebook</td><td>medium</td><td>1</td></tr>
+<tr><td>refactor</td><td>note</td><td>hard</td><td>1</td></tr></tbody>
+  </table>
+
+  <h2>Requirement-to-Test Traceability</h2>
+  <table>
+    <thead>
+      <tr><th>Task ID</th><th>Req</th><th>Description</th><th>Tests</th><th>Status</th></tr>
+    </thead>
+    <tbody><tr><td><code>task_001_update_note</code></td><td><code>R1</code></td><td>Add a PUT /notes/&lt;int:note_id&gt; endpoint to update an existing note&#x27;s title, body, pinned status, or tags.</td><td><code>test_update_note_empty_title, test_update_note_integrity, test_update_note_not_found, test_update_note_partial_fields, test_update_note_success</code></td><td><span class='badge ok'>COVERED</span></td></tr><tr><td><code>task_001_update_note</code></td><td><code>R2</code></td><td>Implement the corresponding update_note method in the NotesStore class.</td><td><code>test_update_note_empty_title, test_update_note_not_found</code></td><td><span class='badge ok'>COVERED</span></td></tr><tr><td><code>task_002_prevent_duplicate_notebook_names</code></td><td><code>R1</code></td><td>Update the create_notebook logic to check for existing notebooks with the same name (case-insensitive).</td><td><code>test_create_duplicate_notebook_name_case_insensitive_fails, test_create_duplicate_notebook_name_fails, test_create_empty_notebook_name_fails, test_create_notebook_with_whitespace_name_handling, test_create_unique_notebook_name_succeeds, test_existing_notebooks_remain_unaffected</code></td><td><span class='badge ok'>COVERED</span></td></tr><tr><td><code>task_003_note_sorting_and_summary</code></td><td><code>R1</code></td><td>Enhance GET /notes to support query parameters &#x27;sort_by&#x27; (values: &#x27;pinned&#x27;, &#x27;title&#x27;) and &#x27;order&#x27; (values: &#x27;asc&#x27;, &#x27;desc&#x27;).</td><td><code>test_notes_invalid_sort_params, test_notes_sorting_pinned, test_notes_sorting_title</code></td><td><span class='badge ok'>COVERED</span></td></tr><tr><td><code>task_003_note_sorting_and_summary</code></td><td><code>R2</code></td><td>Add a &#x27;summary&#x27; field to the JSON representation of a Note, containing the first 50 characters of the &#x27;body&#x27; field.</td><td><code>test_note_summary_field</code></td><td><span class='badge ok'>COVERED</span></td></tr></tbody>
+  </table>
+
+  <h2>Rejections Log</h2>
+  <table>
+    <thead>
+      <tr><th>Task ID</th><th>Type</th><th>Reason</th><th>Retries</th><th>Detail</th></tr>
+    </thead>
+    <tbody><tr><td><code>task_004_notebook_name_length_limit</code></td><td>add_validation</td><td><span class='badge err'>LOW_MUTATION_SCORE</span></td><td>2</td><td>Mutation score 57.9% below threshold 60%: killed=33, timeout=0, survived=24, total=57, score=57.9% (threshold=60%)</td></tr>
+<tr><td><code>task_005_update_note_endpoint</code></td><td>add_endpoint</td><td><span class='badge err'>DUPLICATE_TASK</span></td><td>0</td><td>Duplicate of task_001_update_note (emb=0.83, ast_diff=1.00)</td></tr></tbody>
+  </table>
+</body>
+</html>

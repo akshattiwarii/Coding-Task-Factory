@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_prevent_duplicate_email\",\n  \"title\": \"Prevent duplicate email registration\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"user\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Modify the `create_user` method in `ShopStore` to check if the provided email address is already associated with an existing user.\",\n      \"acceptance_criteria\": \"The system raises a `ShopError` with status code 409 if the email is already registered.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"A POST request to /users with an email that already exists in the store returns a 409 Conflict status code.\",\n    \"The error response body contains a descriptive message indicating the email is already taken.\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing validation for username presence and email format.\",\n    \"Must not break existing user registration flow for unique emails.\"\n  ]\n}"
+}

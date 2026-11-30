@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t5_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_005_update_cart_item_quantity\",\n  \"title\": \"Add endpoint to update quantity of a specific cart item\",\n  \"task_type\": \"add_endpoint\",\n  \"domain_entity\": \"cart\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Implement a PUT endpoint at /cart/<int:user_id>/items/<int:product_id> that accepts a JSON body with a 'quantity' integer field to update the item count in the user's cart.\",\n      \"acceptance_criteria\": \"The endpoint updates the quantity of the specified product in the cart and returns the updated cart total_items and a 200 status code.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Validate that the new quantity is greater than 0 and does not exceed the product's available stock.\",\n      \"acceptance_criteria\": \"Returns 400 if quantity <= 0, and 409 if the requested quantity exceeds available stock.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Successfully update existing cart item quantity via PUT request\",\n    \"Proper error handling for invalid quantities and stock limits\",\n    \"Return updated cart summary upon successful update\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing cart structure and validation logic\",\n    \"Must not allow updating items that are not already in the cart\"\n  ]\n}"
+}

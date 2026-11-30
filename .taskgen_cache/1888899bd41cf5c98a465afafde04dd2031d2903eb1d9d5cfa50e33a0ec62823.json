@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t10_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_010_prevent_double_cancel\",\n  \"title\": \"Prevent canceling an already canceled order\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"order\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update the `cancel_order` method in `ShopStore` to check the current status of the order before proceeding.\",\n      \"acceptance_criteria\": \"If the order status is already 'canceled', raise a `ShopError` with the message 'Order already canceled' and status code 409.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Calling POST /orders/<order_id>/cancel twice on the same order returns a 409 Conflict error on the second attempt.\",\n    \"The order status remains 'canceled' and no state corruption occurs.\"\n  ],\n  \"files_likely_touched\": [\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing behavior for orders that are not yet canceled.\",\n    \"Must use the existing `ShopError` exception class.\"\n  ]\n}"
+}

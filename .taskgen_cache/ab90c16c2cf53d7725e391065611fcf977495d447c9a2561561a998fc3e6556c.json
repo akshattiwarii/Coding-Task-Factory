@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t6_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_006_paginated_order_history\",\n  \"title\": \"Implement paginated order history endpoint\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"order\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a GET /orders endpoint that supports optional query parameters: user_id (filter), limit (default 10), and offset (default 0).\",\n      \"acceptance_criteria\": \"The endpoint returns a 200 OK with a JSON object containing 'orders', 'total_count', 'limit', and 'offset'.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement the filtering and pagination logic within the ShopStore class to ensure efficient data retrieval.\",\n      \"acceptance_criteria\": \"The 'total_count' field accurately reflects the number of orders matching the user_id filter, regardless of pagination parameters.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"GET /orders returns a paginated list of orders\",\n    \"Filtering by user_id works correctly\",\n    \"Total count reflects the total number of records matching the filter\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must handle invalid or negative limit/offset values by returning a 400 error\",\n    \"Must not load all orders into memory before slicing\"\n  ]\n}"
+}

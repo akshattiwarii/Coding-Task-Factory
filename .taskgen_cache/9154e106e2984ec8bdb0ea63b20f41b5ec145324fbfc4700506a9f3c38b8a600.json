@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_update_note\",\n  \"title\": \"Implement Update Note Endpoint\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"note\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a PUT /notes/<int:note_id> endpoint to update an existing note's title, body, pinned status, or tags.\",\n      \"acceptance_criteria\": \"The endpoint should accept a JSON payload, update the note in the store, and return the updated note object with a 200 status code.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement the corresponding update_note method in the NotesStore class.\",\n      \"acceptance_criteria\": \"The method should raise a 404 NotesError if the note does not exist and a 400 NotesError if the provided title is empty.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Successfully update note fields via PUT request\",\n    \"Return 404 for non-existent note IDs\",\n    \"Maintain existing note ID and notebook_id integrity\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must not change the note's ID or notebook_id\",\n    \"Must validate that the title is not empty if provided in the update payload\"\n  ]\n}"
+}

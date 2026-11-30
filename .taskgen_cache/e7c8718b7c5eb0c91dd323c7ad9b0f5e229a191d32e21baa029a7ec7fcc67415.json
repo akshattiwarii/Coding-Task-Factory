@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t5_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_005_update_note_endpoint\",\n  \"title\": \"Implement Update Note Endpoint\",\n  \"task_type\": \"add_endpoint\",\n  \"domain_entity\": \"note\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Implement a PUT /notes/<int:note_id> endpoint to update the title, body, pinned status, and tags of an existing note.\",\n      \"acceptance_criteria\": \"The endpoint should return the updated note object as JSON with a 200 status code.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Ensure the endpoint validates that the note exists and returns a 404 if not found, and validates that the title is not empty if provided.\",\n      \"acceptance_criteria\": \"Requesting an update for a non-existent note ID returns 404; providing an empty title returns 400.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Successfully update note fields via PUT request\",\n    \"Proper error handling for missing notes and invalid input data\"\n  ],\n  \"files_likely_touched\": [\n    \"routes.py\",\n    \"store.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain existing Note model structure\",\n    \"Must use the existing NotesStore class to persist changes\"\n  ]\n}"
+}

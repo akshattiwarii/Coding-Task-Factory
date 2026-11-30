@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 
-class TaskType(str, Enum):
+class TaskType(StrEnum):
     """Supported software engineering task categories."""
 
     ADD_FEATURE = "add_feature"
@@ -20,7 +20,7 @@ class TaskType(str, Enum):
     PERFORMANCE_FIX = "performance_fix"
 
 
-class Difficulty(str, Enum):
+class Difficulty(StrEnum):
     """Task difficulty tiers."""
 
     EASY = "easy"
@@ -28,14 +28,14 @@ class Difficulty(str, Enum):
     HARD = "hard"
 
 
-class SandboxMode(str, Enum):
+class SandboxMode(StrEnum):
     """Execution backend for sandbox verification."""
 
     DOCKER = "docker"
     LOCAL = "local"
 
 
-class RejectionReason(str, Enum):
+class RejectionReason(StrEnum):
     """Structured rejection reason codes logged during validation."""
 
     MALFORMED_SPEC = "MALFORMED_SPEC"

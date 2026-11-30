@@ -1,0 +1,31 @@
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -371,12 +371,17 @@
+ 
+     choices: tuple[_ValueT_co, ...]
+     case_sensitive: bool
++    disallow_empty: bool
+ 
+     def __init__(
+-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
++        self,
++        choices: cabc.Iterable[_ValueT_co],
++        case_sensitive: bool = True,
++        disallow_empty: bool = False,
+     ) -> None:
+         self.choices = tuple(choices)
+         self.case_sensitive = case_sensitive
++        self.disallow_empty = disallow_empty
+ 
+     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
+         return {
+@@ -459,6 +464,9 @@
+         matching normalized value in the list of choices. Then return the
+         matched "original" choice.
+         """
++        if self.disallow_empty and value == "":
++            self.fail(_("Value cannot be empty."), param=param, ctx=ctx)
++
+         normed_value = self.normalize_choice(choice=value, ctx=ctx)
+         normalized_mapping = self._normalized_mapping(ctx=ctx)
+ 

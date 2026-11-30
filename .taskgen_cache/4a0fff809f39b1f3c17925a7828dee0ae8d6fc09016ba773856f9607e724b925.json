@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_010_bad_option_format_validation_a3",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Add `strict` parameter to `BadOptionUsage` constructor with validation logic.\n\n=== EDIT: src/click/exceptions.py ===\n<<< SEARCH\n    def __init__(\n        self, option_name: str, message: str, ctx: Context | None = None\n    ) -> None:\n        super().__init__(message, ctx)\n        self.option_name = option_name\n=== REPLACE\n    def __init__(\n        self,\n        option_name: str,\n        message: str,\n        ctx: Context | None = None,\n        strict: bool = False,\n    ) -> None:\n        if strict and not option_name.startswith(\"-\"):\n            raise ValueError(f\"Invalid option name format: {option_name}\")\n\n        super().__init__(message, ctx)\n        self.option_name = option_name\n>>> END"
+}

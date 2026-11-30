@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t6_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_006_helpformatter_strict_validation\",\n  \"title\": \"Add strict validation mode to HelpFormatter\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"helpformatter\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `strict: bool = False` parameter to the `HelpFormatter.__init__` method.\",\n      \"acceptance_criteria\": \"The constructor accepts the new parameter without breaking existing instantiations.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"When `strict` is `True`, validate that the calculated `width` is at least 4 times the `indent_increment`. If `width < (indent_increment * 4)`, raise a `ValueError` with a descriptive message.\",\n      \"acceptance_criteria\": \"Initializing `HelpFormatter(indent_increment=10, width=30, strict=True)` raises a `ValueError`.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"HelpFormatter raises a ValueError when initialized with strict=True and a width that is too small to support the requested indentation levels.\",\n    \"Existing code using HelpFormatter without the strict parameter continues to function with default behavior.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/formatting.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility for existing code where strict=False (default).\",\n    \"Do not modify the existing logic for automatic terminal width detection when width is None.\"\n  ]\n}"
+}

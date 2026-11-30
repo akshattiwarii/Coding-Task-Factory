@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t8_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_008_parameter_help_caching\",\n  \"title\": \"Add caching support for Parameter help records\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"argument\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `cache_help_record` boolean parameter to the `Parameter.__init__` method, defaulting to `False`.\",\n      \"acceptance_criteria\": \"The `Parameter` instance correctly stores the `cache_help_record` state.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement internal memoization for `Parameter.get_help_record(ctx)` when `cache_help_record` is `True`.\",\n      \"acceptance_criteria\": \"Subsequent calls to `get_help_record` with the same `ctx` object return the cached result, reducing redundant computation during complex help formatting.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Help generation performance improves for commands with a large number of parameters.\",\n    \"The `cache_help_record` flag is respected and does not interfere with standard help generation when set to `False`.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must not alter the existing signature of `get_help_record`.\",\n    \"Must ensure cache invalidation or scoping is handled if the context changes within the same process.\"\n  ]\n}"
+}

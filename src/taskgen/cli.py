@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -14,7 +16,7 @@ from rich.table import Table
 from taskgen.analyzer import analyze_repo
 from taskgen.calibrator import BaselineCalibrator
 from taskgen.config import DEFAULT_DOCKER_IMAGE, DEFAULT_MODEL_NAME, PipelineConfig
-from taskgen.exporter import export_task_bundle
+from taskgen.exporter import export_harbor_task, export_task_bundle
 from taskgen.llm import LLMClient, LLMError
 from taskgen.proposer import SpecGenerationError, TaskProposer
 from taskgen.report import generate_html_report
@@ -23,6 +25,7 @@ from taskgen.sandbox import (
     LocalSandboxRunner,
     SandboxRunner,
     SandboxUnavailableError,
+    run_harbor_validation,
 )
 from taskgen.schemas import (
     PipelineReport,
@@ -137,9 +140,47 @@ def run(
     cache_dir: Annotated[
         Path, typer.Option("--cache-dir", help="Disk cache directory.")
     ] = Path(".taskgen_cache"),
+    track: Annotated[
+        int,
+        typer.Option("--track", min=0, max=1, help="Set --track 1 for Track 1 Harbor mode."),
+    ] = 0,
+    harbor: Annotated[
+        bool,
+        typer.Option("--harbor/--no-harbor", help="Export Harbor 0.25.x task directories."),
+    ] = False,
+    harbor_verify: Annotated[
+        bool,
+        typer.Option(
+            "--harbor-verify/--no-harbor-verify",
+            help="Grade exported tasks via `harbor run` (nop=0.0, oracle=1.0).",
+        ),
+    ] = False,
+    exclude_bug_fixes: Annotated[
+        bool,
+        typer.Option(
+            "--exclude-bug-fixes/--allow-bug-fixes",
+            help="Exclude bug-fix tasks (Track 1 feature/behavior-change scope).",
+        ),
+    ] = False,
+    target_accepted: Annotated[
+        int | None,
+        typer.Option(
+            "--target-accepted",
+            min=1,
+            help="Stop once this many accepted tasks are exported (uses --n as max attempts).",
+        ),
+    ] = None,
+    repo_url: Annotated[
+        str | None,
+        typer.Option("--repo-url", help="Override Git URL for Harbor Dockerfile/task.toml."),
+    ] = None,
 ) -> None:
     """Run the taskgen pipeline on a repository."""
     _load_dotenv_if_present()
+    if track == 1:
+        harbor = True
+        harbor_verify = True
+        exclude_bug_fixes = True
     config = PipelineConfig(
         repo_path=repo.resolve(),
         output_dir=output.resolve(),
@@ -192,8 +233,28 @@ def run(
     solver = SolutionSolver(llm)
     testgen = TestGenerator(llm)
     validator = TaskValidator(sandbox)
-    variation = VariationEngine(seed=config.seed, use_sentence_transformers=use_embeddings)
+    variation = VariationEngine(
+        seed=config.seed,
+        use_sentence_transformers=use_embeddings,
+        exclude_bug_fixes=exclude_bug_fixes,
+    )
     calibrator = BaselineCalibrator(llm, sandbox)
+
+    upstream_features: list[str] = []
+    try:
+        up_proc = subprocess.run(
+            ["git", "log", "HEAD..origin/main", "--format=%s", "-n", "20"],
+            cwd=config.repo_path,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if up_proc.returncode == 0 and up_proc.stdout.strip():
+            upstream_features = [ln.strip() for ln in up_proc.stdout.splitlines() if ln.strip()]
+    except OSError:
+        pass
 
     target_count = 1 if config.phase == 1 else config.n_tasks
     rejections_path = config.output_dir / "rejections.jsonl"
@@ -203,6 +264,7 @@ def run(
     accepted_meta: list[TaskMetadata] = []
     rejections_list: list[RejectionRecord] = []
     avoid_titles: list[str] = []
+    attempted_count = 0
 
     summary_table = Table(
         title=f"taskgen Results — {repo_map.repo_name} ({config.sandbox_mode.value})"
@@ -216,6 +278,9 @@ def run(
     summary_table.add_column("Status")
 
     for idx in range(1, target_count + 1):
+        if target_accepted is not None and len(accepted_meta) >= target_accepted:
+            break
+        attempted_count = idx
         t_type, entity, difficulty, _ = variation.plan_slot(idx, repo_map)
         if config.phase == 1:
             t_type = TaskType.ADD_FEATURE
@@ -227,6 +292,8 @@ def run(
                 domain_entity=entity,
                 difficulty=difficulty,
                 avoid_titles=avoid_titles,
+                exclude_bug_fixes=exclude_bug_fixes,
+                upstream_features=upstream_features or None,
             )
         except (SpecGenerationError, LLMError) as exc:
             rec = RejectionRecord(
@@ -291,6 +358,58 @@ def run(
                 )
 
         if final_accepted and solution is not None and test_suite is not None:
+            nop_reward: float | None = None
+            oracle_reward: float | None = None
+            harbor_dir_str: str | None = None
+            if harbor:
+                harbor_root = config.output_dir / "harbor_tasks"
+                harbor_dir = export_harbor_task(
+                    harbor_root,
+                    repo_map=repo_map,
+                    spec=spec,
+                    solution=solution,
+                    test_suite=test_suite,
+                    validation=result,
+                    repo_url=repo_url,
+                )
+                if harbor_verify:
+                    jobs_root = config.output_dir / "harbor_jobs" / spec.id
+                    nop_res = run_harbor_validation(
+                        harbor_dir, agent="nop", output_dir=jobs_root / "nop"
+                    )
+                    oracle_res = run_harbor_validation(
+                        harbor_dir, agent="oracle", output_dir=jobs_root / "oracle"
+                    )
+                    nop_reward = nop_res.reward
+                    oracle_reward = oracle_res.reward
+                    if nop_reward != 0.0 or oracle_reward != 1.0:
+                        final_accepted = False
+                        shutil.rmtree(harbor_dir, ignore_errors=True)
+                        result = result.model_copy(
+                            update={
+                                "accepted": False,
+                                "rejection_reason": RejectionReason.HARBOR_VERIFICATION_FAILED,
+                                "rejection_detail": (
+                                    f"Harbor grading mismatch: nop={nop_reward} "
+                                    f"(expected 0.0), oracle={oracle_reward} (expected 1.0)"
+                                ),
+                            }
+                        )
+                if final_accepted:
+                    export_harbor_task(
+                        harbor_root,
+                        repo_map=repo_map,
+                        spec=spec,
+                        solution=solution,
+                        test_suite=test_suite,
+                        validation=result,
+                        repo_url=repo_url,
+                        nop_reward=nop_reward,
+                        oracle_reward=oracle_reward,
+                    )
+                    harbor_dir_str = str(harbor_dir)
+
+        if final_accepted and solution is not None and test_suite is not None:
             variation.register_accepted(spec, solution)
             solve_rate: float | None = None
             if config.phase >= 4 and calibrate:
@@ -309,6 +428,14 @@ def run(
                 docker_base_image=config.docker_image,
                 baseline_solve_rate=solve_rate,
             )
+            if harbor_dir_str is not None:
+                meta = meta.model_copy(
+                    update={
+                        "harbor_nop_reward": nop_reward,
+                        "harbor_oracle_reward": oracle_reward,
+                        "harbor_task_dir": harbor_dir_str,
+                    }
+                )
             accepted_meta.append(meta)
         elif result.rejection_reason is not None:
             rec = RejectionRecord(
@@ -365,12 +492,13 @@ def run(
         config.output_dir / "diversity_matrix.json"
     )
     rejection_counts = dict(Counter(r.reason_code.value for r in rejections_list))
+    total_gen = attempted_count or target_count
     report = PipelineReport(
         repo_name=repo_map.repo_name,
         seed=config.seed,
-        total_generated=target_count,
+        total_generated=total_gen,
         total_accepted=len(accepted_meta),
-        acceptance_rate=round(len(accepted_meta) / target_count, 4),
+        acceptance_rate=round(len(accepted_meta) / max(1, total_gen), 4),
         rejection_counts=rejection_counts,
         diversity_matrix=diversity_cells,
         accepted_tasks=accepted_meta,
@@ -383,7 +511,7 @@ def run(
 
     console.print(summary_table)
     console.print(
-        f"Accepted {len(accepted_meta)}/{target_count} "
+        f"Accepted {len(accepted_meta)}/{total_gen} "
         f"({report.acceptance_rate:.1%}). Bundles: {config.output_dir / 'bundles'} | "
         f"Report: [green]{report_html}[/green]"
     )

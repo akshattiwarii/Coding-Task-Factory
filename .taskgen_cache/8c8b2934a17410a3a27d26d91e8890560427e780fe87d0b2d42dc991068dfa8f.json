@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_clirunner_output_limit\",\n  \"title\": \"Add max_output_bytes limit to CliRunner.invoke\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"clirunner\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an optional `max_output_bytes` integer parameter to `CliRunner.invoke`.\",\n      \"acceptance_criteria\": \"The `CliRunner.invoke` method accepts `max_output_bytes` (defaulting to `None`).\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement early-exit truncation for captured output when `max_output_bytes` is provided.\",\n      \"acceptance_criteria\": \"If `max_output_bytes` is set, the `Result.output_bytes` attribute must be truncated to the specified length, and the `StreamMixer` should stop buffering additional data once the limit is reached.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"The `Result.output_bytes` attribute must not exceed `max_output_bytes` when the parameter is provided.\",\n    \"Memory usage is reduced for commands producing large amounts of output by preventing the `BytesIO` buffer from growing beyond the specified limit.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing `CliRunner.invoke` signatures.\",\n    \"Truncation must only apply to `output_bytes` and not affect the `exit_code` or `return_value`.\"\n  ]\n}"
+}

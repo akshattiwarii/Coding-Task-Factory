@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_add_context_depth_property\",\n  \"title\": \"Add a public depth property to Context\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"context\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a public read-only property 'depth' to the Context class that returns the integer nesting level of the current context.\",\n      \"acceptance_criteria\": \"The property returns 0 for the root context and increments by 1 for each parent-child relationship in the context chain.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"The 'depth' property is accessible on any Context instance.\",\n    \"The value correctly reflects the number of parent contexts in the hierarchy.\"\n  ],\n  \"files_likely_touched\": [\"src/click/core.py\"],\n  \"constraints\": [\"Must not modify existing _depth internal logic or __enter__/__exit__ behavior.\"]\n}"
+}

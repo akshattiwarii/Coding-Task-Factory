@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t10_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_010_bad_option_usage_strict_validation\",\n  \"title\": \"Add strict option name validation to BadOptionUsage\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"badoptionusage\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a 'strict' boolean parameter (defaulting to False) to the BadOptionUsage.__init__ method.\",\n      \"acceptance_criteria\": \"The constructor signature is updated to include 'strict: bool = False' and the parameter is stored as an instance attribute.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement a validation check in the constructor that, if 'strict' is True, verifies the 'option_name' starts with at least one dash ('-').\",\n      \"acceptance_criteria\": \"If 'strict' is True and 'option_name' does not start with '-', the constructor raises a ValueError with a message indicating that the option name must be a valid CLI flag format.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Instantiating BadOptionUsage('my_option', 'message', strict=True) raises a ValueError.\",\n    \"Instantiating BadOptionUsage('--my-option', 'message', strict=True) succeeds without error.\",\n    \"Existing code using BadOptionUsage without the 'strict' parameter remains unaffected.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/exceptions.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility for existing callers of BadOptionUsage.\",\n    \"The validation logic must be contained within the BadOptionUsage class.\"\n  ]\n}"
+}

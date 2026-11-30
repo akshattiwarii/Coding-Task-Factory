@@ -1,0 +1,7 @@
+[
+  "tests/test_feature_task_010_bad_option_format_validation.py::test_bad_option_usage_backwards_compatibility",
+  "tests/test_feature_task_010_bad_option_format_validation.py::test_bad_option_usage_strict_default_behavior",
+  "tests/test_feature_task_010_bad_option_format_validation.py::test_bad_option_usage_strict_parameter_signature",
+  "tests/test_feature_task_010_bad_option_format_validation.py::test_bad_option_usage_strict_validation_failure",
+  "tests/test_feature_task_010_bad_option_format_validation.py::test_bad_option_usage_strict_validation_success"
+]

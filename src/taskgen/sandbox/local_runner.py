@@ -52,7 +52,7 @@ class LocalSandboxRunner(SandboxRunner):
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONUTF8"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
-        env["PYTHONPATH"] = str(workspace_dir)
+        env["PYTHONPATH"] = f"{workspace_dir / 'src'}{os.pathsep}{workspace_dir}"
 
         cmd = [
             sys.executable,
@@ -62,6 +62,8 @@ class LocalSandboxRunner(SandboxRunner):
             "--tb=short",
             "-o",
             "markers=req: requirement coverage marker",
+            "-W",
+            "ignore:Unknown pytest.mark:pytest.PytestUnknownMarkWarning",
             *test_targets,
         ]
         start = self._timer()

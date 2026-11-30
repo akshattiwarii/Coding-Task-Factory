@@ -1,0 +1,32 @@
+[
+{
+  "task_type": "add_feature",
+  "domain_entity": "clickexception",
+  "difficulty": "medium",
+  "count": 1
+},
+{
+  "task_type": "add_feature",
+  "domain_entity": "context",
+  "difficulty": "easy",
+  "count": 1
+},
+{
+  "task_type": "add_validation",
+  "domain_entity": "badoptionusage",
+  "difficulty": "easy",
+  "count": 1
+},
+{
+  "task_type": "add_validation",
+  "domain_entity": "paramtype",
+  "difficulty": "medium",
+  "count": 1
+},
+{
+  "task_type": "performance_fix",
+  "domain_entity": "bashcomplete",
+  "difficulty": "hard",
+  "count": 1
+}
+]

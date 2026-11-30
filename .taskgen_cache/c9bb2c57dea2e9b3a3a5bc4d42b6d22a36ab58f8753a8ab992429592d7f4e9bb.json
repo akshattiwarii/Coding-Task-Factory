@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_add_is_root_property\",\n  \"title\": \"Add is_root property to Context\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"context\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a read-only property named `is_root` to the `Context` class in `src/click/core.py`.\",\n      \"acceptance_criteria\": \"The property must return `True` if `self.parent` is `None`, and `False` otherwise.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Accessing `ctx.is_root` on a top-level command context returns `True`.\",\n    \"Accessing `ctx.is_root` on a nested subcommand context returns `False`.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must be implemented as a read-only property.\",\n    \"Must maintain full backwards compatibility with existing context initialization.\"\n  ]\n}"
+}

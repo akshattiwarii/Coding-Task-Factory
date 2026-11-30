@@ -1,0 +1,41 @@
+{
+  "task_id": "task_012_bash_completion_version_cache",
+  "title": "Add class-level caching for Bash version check in shell completion",
+  "task_type": "performance_fix",
+  "domain_entity": "bashcomplete",
+  "difficulty": "hard",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "mutation_score": 0.6,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": null,
+  "harbor_nop_reward": null,
+  "harbor_oracle_reward": null,
+  "harbor_task_dir": null,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Introduce a class-level boolean attribute `_version_checked` in `BashComplete` to track if the expensive Bash version check has already been performed.",
+      "test_ids": [
+        "test_bash_complete_no_regression_on_missing_bash",
+        "test_bash_complete_source_output_integrity",
+        "test_bash_complete_version_caching"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Modify `BashComplete.source()` to check the `_version_checked` state before invoking `_check_version()`.",
+      "test_ids": [
+        "test_bash_complete_no_regression_on_missing_bash",
+        "test_bash_complete_source_output_integrity",
+        "test_bash_complete_version_caching"
+      ],
+      "covered": true
+    }
+  ]
+}

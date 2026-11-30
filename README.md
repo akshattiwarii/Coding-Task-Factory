@@ -1,19 +1,21 @@
-# `taskgen` — Execution-Verified Coding Task Generator
+# `taskgen` — Execution-Verified Coding Task Factory (Track 1: Harbor + `pallets/click`)
 
-`taskgen` is a modular Python CLI pipeline that analyzes an existing codebase and automatically generates **realistic, execution-verified software engineering tasks** — each packaged with structured requirements, a unified-diff reference solution, spec-only `pytest` tests with requirement traceability, and a reproducible `Dockerfile`.
+`taskgen` is an automated Python task factory pipeline built for **Innodata AI Hackathon — Track 1 (Coding Task Factory)**. Starting from a clean release commit on **`pallets/click`** (`8.5.1`, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), it continuously synthesizes **substantively distinct, contamination-resistant feature-development tasks** — each exported as a complete **Harbor `0.25.0`** benchmark package (`instruction.md`, `solution/`, `tests/` + `fail_to_pass.json` + `pass_to_pass.json`, `environment/Dockerfile`, `task.toml`) and verified inside isolated Docker sandboxes.
 
-> **Core Principle:** A task is only accepted if it is proven valid by execution inside an isolated Docker sandbox (fail-before, pass-after, `N >= 3` flakiness checks, and `mutmut` mutation testing) — never just because an LLM wrote it.
+> **Core Principle:** No LLM output is trusted by inspection alone. Every task must fail against the unmodified base repository, pass `3x` deterministically after `solution/fix.patch`, break zero existing Click tests, clear **`mutmut >= 60%`** mutation testing inside `--network=none` Linux Docker containers, and pass real **Harbor `0.25.0`** grading (`nop == 0.0`, `oracle == 1.0`).
 
 ---
 
-## Problem
+## Innodata AI Hackathon Track 1 Alignment
 
-Synthesizing coding benchmarks and agent training tasks with LLMs suffers from three failure modes:
-1. **Unverifiable or trivial tests** that already pass on the base repository or couple to private implementation details.
-2. **Flaky or incomplete solutions** that break existing functionality or leave new logic untested.
-3. **Mode collapse** where generators emit near-duplicate tasks over the same domain entity and difficulty.
-
-`taskgen` solves this by treating generation as a **sandboxed verification funnel**: `testgen` never sees `solution.patch`, and every candidate must clear fail-before/pass-after, repeated-run determinism, mutation score thresholds, and embedding/AST deduplication before export.
+| Track 1 Requirement | How `taskgen` Satisfies It | Evidence in Repository |
+| --- | --- | --- |
+| **Automated Task Factory** | End-to-end AST + LLM + Docker verification loop (`analyzer -> variation -> proposer -> solver + testgen -> validator -> exporter -> harbor`) | [cli.py](src/taskgen/cli.py), [gate.py](src/taskgen/validator/gate.py) |
+| **Permitted Starter Repo & Clean Base** | Built and evaluated on **`pallets/click`** tag `8.5.1`, clean 40-char commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, existing tests passing | [harbor.py](src/taskgen/exporter/harbor.py), [`task.toml`](docs/track1_click_run/harbor_tasks/task_001_add_context_depth_property/task.toml) |
+| **Feature Scope (No Bug Fixes)** | `--track 1` enables `--exclude-bug-fixes` (`fix_injected_bug` excluded) and feeds `git log HEAD..origin/main` into Proposer to block upstream features | [engine.py](src/taskgen/variation/engine.py), [generator.py](src/taskgen/proposer/generator.py) |
+| **5 Distinct Substantive Tasks** | `VariationEngine` stratifies across task type, domain entity, and difficulty while enforcing TF-IDF/embedding + AST diff deduplication | [`diversity_matrix.json`](docs/track1_click_run/diversity_matrix.json) |
+| **Harbor `0.25.x` Package Format** | Exports `instruction.md`, SHA-256 pinned `environment/Dockerfile`, LF-normalized `solution/solve.sh` + `fix.patch`, `tests/grade.py` + `test.sh`, `task.toml` (`schema_version = "1.4"`) | [`docs/track1_click_run/harbor_tasks/`](docs/track1_click_run/harbor_tasks) |
+| **Harbor `nop` / `oracle` + Mutation Gates** | Real `harbor run -a nop` (`0.0`) & `harbor run -a oracle` (`1.0`) verification + Docker `mutmut` strict exit (`MUTATION_RUN_FAILED` if invalid) | [harbor_runner.py](src/taskgen/sandbox/harbor_runner.py), [docker_runner.py](src/taskgen/sandbox/docker_runner.py) |
 
 ---
 
@@ -21,172 +23,124 @@ Synthesizing coding benchmarks and agent training tasks with LLMs suffers from t
 
 ```mermaid
 flowchart LR
-    Repo["Target Repository"] --> A["1. analyzer<br/>AST Parser -> repo_map.json"]
-    A --> P["2. proposer<br/>Structured TaskSpec + Pydantic Retry"]
-    V["6. variation<br/>Type x Entity x Difficulty Planner"] --> P
-    P --> S["3. solver<br/>Reference Diff (solution.patch)"]
-    P --> T["4. testgen<br/>Spec-Only Pytest (@pytest.mark.req)"]
-    S --> G["5. validator (Docker Sandbox)"]
+    Repo["pallets/click @ cf19179"] --> A["1. analyzer<br/>AST Parser -> repo_map.json"]
+    A --> P["2. proposer<br/>Feature TaskSpec (No Bug Fixes)"]
+    V["6. variation<br/>Type x Entity x Difficulty Matrix"] --> P
+    P --> S["3. solver<br/>Reference Diff (fix.patch)"]
+    P --> T["4. testgen (Blind to Solution)<br/>Spec-Only Pytest (@pytest.mark.req)"]
+    S --> G["5. validator (Docker --network=none)"]
     T --> G
-    G -->|Fail Base + 3x Pass + mutmut >= 60%| V2["6. variation<br/>Embedding + AST/Diff Dedupe"]
+    G -->|Fail Base + 3x Pass + Existing Tests + mutmut >= 60%| V2["6. variation<br/>Dedupe Check"]
     G -->|Failure + Retry <= 2| S
-    G -->|Exhausted / Duplicate| R["rejections.jsonl"]
-    V2 -->|Unique| C["8. calibrator<br/>Baseline Solve Rate"]
-    C --> E["7. exporter<br/>Task Bundles"]
-    E --> H["9. report<br/>report.html + diversity_matrix.json"]
-    R --> H
+    G -->|Exhausted / Rejected| R["rejections.jsonl"]
+    V2 -->|Unique| E["7. exporter<br/>Harbor 0.25.0 + Standard Bundles"]
+    E --> HV["8. harbor_runner<br/>harbor run nop=0.0 & oracle=1.0"]
+    HV -->|Verified| Rep["9. report<br/>report.html + report.json"]
+    R --> Rep
 ```
 
 ---
 
-## Quickstart
+## Track 1 Results on `pallets/click` (`gemini-3.1-flash-lite` + Docker + Harbor `0.25.0`)
+
+Verified run (`--repo ./repos/click --track 1 --n 15 --target-accepted 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --no-calibrate`) starting from `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (`64` files, `27,846` LOC, `566` recorded `pass_to_pass` Click test nodes):
+
+| Accepted Task ID | Type | Entity (`Module`) | Difficulty | Repeat Runs | `mutmut` Score | Harbor `nop` | Harbor `oracle` | Link |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `task_001_add_context_depth_property` | `add_feature` | `context` (`core.py`) | `easy` | `3x PASS` | **80.0%** (4/5) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_001_add_context_depth_property/instruction.md) |
+| `task_002_choice_disallow_empty` | `add_validation` | `paramtype` (`types.py`) | `medium` | `3x PASS` | **75.0%** (6/8) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_002_choice_disallow_empty/instruction.md) |
+| `task_005_add_hint_to_clickexception` | `add_feature` | `clickexception` (`exceptions.py`) | `medium` | `3x PASS` | **100.0%** (2/2) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_005_add_hint_to_clickexception/instruction.md) |
+| `task_010_bad_option_format_validation` | `add_validation` | `badoptionusage` (`exceptions.py`) | `easy` | `3x PASS` | **80.0%** (4/5) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_010_bad_option_format_validation/instruction.md) |
+| `task_012_bash_completion_version_cache` | `performance_fix` | `bashcomplete` (`shell_completion.py`) | `hard` | `3x PASS` | **60.0%** (3/5) | **0.0** | **1.0** | [`instruction.md`](docs/track1_click_run/harbor_tasks/task_012_bash_completion_version_cache/instruction.md) |
+
+- **Overall Click Yield**: `5/12` candidates accepted (`41.7%`), spanning `3` task types, `4` Click source modules, and `3` difficulty levels.
+- **Committed Track 1 Artifacts ([`docs/track1_click_run/`](docs/track1_click_run/))**: All 5 Harbor task directories ([`harbor_tasks/`](docs/track1_click_run/harbor_tasks/)), standard bundles ([`bundles/`](docs/track1_click_run/bundles/)), [`report.html`](docs/track1_click_run/report.html), [`report.json`](docs/track1_click_run/report.json), [`diversity_matrix.json`](docs/track1_click_run/diversity_matrix.json), and [`rejections.jsonl`](docs/track1_click_run/rejections.jsonl) are committed for direct inspection and `harbor run` grading.
+
+### Click Rejection Evidence (`7/12` Caught by Gates)
+
+| Gate Code | Count | Concrete Cause Logged in `rejections.jsonl` |
+| --- | --- | --- |
+| `TESTS_FAILED_WITH_SOLUTION` | 5 | Blind `testgen` mismatches (e.g., strict regex `exceeds the configured col_max` vs `"exceeds the col_max limit"` on `HelpFormatter`; CLI integration assertion on `BadArgumentUsage`; `call_count == 1` vs `2` on `Parameter` help cache) |
+| `LOW_MUTATION_SCORE` | 1 | `task_011_add_suggestion_to_badparameter` passed `3x` functionally but killed only **50.0%** (4/8) mutants (`exceptions.py:155,157` survived < `60%` gate) |
+| `MALFORMED_SPEC` | 1 | `task_007_malformed` hit a transient Gemini API `503 Service Unavailable` |
+
+---
+
+## Harbor `0.25.0` Package Layout
+
+Every accepted Track 1 task under `docs/track1_click_run/harbor_tasks/<task_id>/` conforms to Harbor `0.25.0`:
+
+```text
+task_002_choice_disallow_empty/
+├── instruction.md              # Agent-only prompt (base commit, R1..Rn, scope, constraints)
+├── task.toml                   # Harbor schema_version = "1.4", 40-char base_commit, mutmut & nop/oracle metadata
+├── environment/
+│   └── Dockerfile              # SHA-256 pinned Python 3.12 + git clone pallets/click @ cf19179 + pytest + -e .
+├── solution/
+│   ├── fix.patch               # Verified minimal reference patch
+│   └── solve.sh                # LF-normalized script executing `git apply /solution/fix.patch`
+└── tests/
+    ├── test_feature_*.py       # Blind spec-only pytest suite with @pytest.mark.req("R1")
+    ├── fail_to_pass.json       # Feature test node IDs expected to fail on base and pass after fix
+    ├── pass_to_pass.json       # 566 Click regression test node IDs
+    ├── grade.py                # Deterministic binary Harbor scorer writing /logs/verifier/reward.{txt,json}
+    └── test.sh                 # LF-normalized Harbor verifier entrypoint
+```
+
+---
+
+## Quickstart & Verification Commands
 
 ### Prerequisites
-- Python 3.11+
-- Docker Desktop / Docker Engine running (or pass `--sandbox-mode local` on environments without Docker)
-- LLM Provider (choose one):
-  - **Google Gemini API (recommended live default)**: set `GEMINI_API_KEY` in `.env` or environment (defaults to `gemini-3.1-flash-lite`, override via `--model`)
-  - **Local OpenAI-compatible server**: pass `--llm-url http://localhost:1234/v1` (LM Studio, Ollama, vLLM)
-  - **Anthropic Claude**: set `ANTHROPIC_API_KEY`
-  - **Offline deterministic mode**: pass `--offline` (or omit API keys) to use the built-in `local-synthesizer` with SHA-256 disk caching
+- Python `3.11+`
+- Docker Desktop / Docker Engine running
+- Harbor CLI `0.25.0` (`pip install "harbor==0.25.*"`)
+- Google Gemini API key in `.env` (`GEMINI_API_KEY=...`, `LLM_MODEL=gemini-3.1-flash-lite`) — or replay the committed `.taskgen_cache/` without an API key
 
 ### Install & Run
 
 ```bash
-# 1. Create Python 3.11+ environment and install taskgen
+# 1. Install taskgen + Harbor 0.25.x
 python -m pip install -e ".[dev]"
+python -m pip install "harbor==0.25.*"
 
-# 2. Configure Gemini API key (optional — committed .taskgen_cache replays without a key)
+# 2. Optional: configure .env (committed .taskgen_cache replays without an API key)
 cp .env.example .env
-# Edit .env and set GEMINI_API_KEY=... (uses LLM_MODEL=gemini-3.1-flash-lite)
 
-# 3. Run unit & baseline repository tests (separate runs avoid top-level app.py name collisions)
+# 3. Verify lint and unit test suite
 python -m ruff check src tests examples scripts
 python -m pytest tests -v
-python -m pytest examples/shop_app/tests -v
-python -m pytest examples/todo_api/tests -v
-python -m pytest examples/notes_api/tests -v
 
-# 4. Run pipeline inside Docker (--network=none + mutmut)
-# Live with GEMINI_API_KEY OR zero-quota replay from committed .taskgen_cache/:
-python -m taskgen.cli --repo ./examples/shop_app --n 10 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --output ./output/gemini_shop
+# 4. Inspect & grade committed Track 1 Harbor packages directly
+harbor lint docs/track1_click_run/harbor_tasks/task_002_choice_disallow_empty
+harbor run -p docs/track1_click_run/harbor_tasks/task_002_choice_disallow_empty -a nop -k 1 -o ./output/judge_verify --no-delete -y
+harbor run -p docs/track1_click_run/harbor_tasks/task_002_choice_disallow_empty -a oracle -k 1 -o ./output/judge_verify --no-delete -y
 
-# 5. Run on a zero-fixture repository (examples/notes_api)
-python -m taskgen.cli --repo ./examples/notes_api --n 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --output ./output/gemini_notes
+# 5. Reproduce the Track 1 task factory from clean pallets/click checkout
+git clone https://github.com/pallets/click.git repos/click
+git -C repos/click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+python -m taskgen.cli --repo ./repos/click --track 1 --n 15 --target-accepted 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite --no-calibrate --output ./output/track1_click
 
-# 6. Run offline deterministic demo on shop_app and todo_api
+# 6. Run offline deterministic demo on compact Flask repos
 python scripts/demo.py
 ```
 
-### Reproducibility & Zero-Quota Cache Replay
-
-- **Committed cache (`.taskgen_cache/`)**: Contains 70 sanitized `gemini-3.1-flash-lite` JSON entries (`317.4 KB`, verified zero secrets) covering all 10 `shop_app` and 5 `notes_api` tasks.
-- **Committed sample output ([`docs/sample_run/`](docs/sample_run/))**: Because `output/` is gitignored, a verified `notes_api` run is committed directly in [`docs/sample_run/report.html`](docs/sample_run/report.html), [`docs/sample_run/report.json`](docs/sample_run/report.json), [`docs/sample_run/rejections.jsonl`](docs/sample_run/rejections.jsonl), and two exported bundles ([`task_001_update_note`](docs/sample_run/bundles/task_001_update_note/task.md), [`task_003_note_sorting_and_summary`](docs/sample_run/bundles/task_003_note_sorting_and_summary/task.md)) so reviewers can inspect real outputs immediately without running anything.
-- **No API key required to reproduce**: When `--model gemini-3.1-flash-lite` is passed without a `GEMINI_API_KEY`, `LLMClient` automatically replays matching cached Gemini responses without hitting external APIs or spending free-tier quota, then re-executes the full Docker sandbox verification (`pytest` + `mutmut`).
-- **Verified repeatability**: Accepted task IDs and rejection reasons were identical across runs (`examples/notes_api --n 5 --seed 42 --phase 4 --sandbox-mode docker --model gemini-3.1-flash-lite`, including under Windows `cp1252` with `0` new cache writes: `task_001_update_note`, `task_002_prevent_duplicate_notebook_names`, `task_003_note_sorting_and_summary` accepted; `LOW_MUTATION_SCORE` and `DUPLICATE_TASK` rejected); mutation scores varied by about 1 to 2 percentage points (`task_005` ranged between `67.7%` and `69.1%`).
-
 ---
 
-## Example Task Bundle
+## Additional Benchmark Evidence (Flask Microservice & Zero-Fixture Validation)
 
-Each accepted task is exported under `output/<repo>/bundles/<task_id>/`:
+Before adapting to Track 1 (`pallets/click` + Harbor), the same verification funnel was evaluated across three smaller Python/Flask repositories (`seed=42`, `repeat_runs=3`, `min_mutation_score=60%`). Results are preserved in [`docs/sample_run/`](docs/sample_run/):
 
-```text
-bundles/task_001_cart_discount/
-├── task.md             # Human-readable requirements, constraints & traceability table
-├── base_commit         # Base repository git commit (or deterministic tree hash)
-├── solution.patch      # Verified reference unified diff
-├── tests/
-│   └── test_task_001_cart_discount.py   # Spec-only tests tagged with @pytest.mark.req("R1")
-├── Dockerfile          # Reproducible container pinned to resolved image digest
-└── metadata.json       # Seed, model, digest, mutation score, flakiness, solve rate, traceability
-```
-
----
-
-## Benchmark Results
-
-Observed runs inside isolated `--network=none` Docker containers (`python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5`, `seed=42`, `repeat_runs=3`, `min_mutation_score=60%`):
-
-### Live LLM Runs (`gemini-3.1-flash-lite` + Docker)
-
-| Repository | LOC | Fixtures? | Generated | Accepted | Acceptance Rate | Rejection Reasons Observed |
-| --- | --- | --- | --- | --- | --- | --- |
-| `examples/shop_app` | 478 | Has offline fixtures (unused in live mode) | 10 | 6 | **60.0%** | `TESTS_PASSED_ON_BASE` (1), `TESTS_FAILED_WITH_SOLUTION` (2), `EXISTING_TESTS_BROKEN` (1) |
-| `examples/notes_api` | 276 | **Zero fixtures** | 5 | 3 | **60.0%** | `LOW_MUTATION_SCORE` (1), `DUPLICATE_TASK` (1) |
-| **Combined Live Gemini** | **754** | — | **15** | **9** | **60.0%** | **5 distinct verification gates triggered** |
-
-#### Live `shop_app` (`--n 10 --model gemini-3.1-flash-lite`) Breakdown
-
-| Task ID | Type | Entity | Difficulty | Repeat Runs | `mutmut` Score | Baseline Solve | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `task_001_clear_cart` | `add_feature` | `cart` | `easy` | 3x PASS | **63.8%** (148/232) | 100% | ACCEPTED |
-| `task_002_prevent_empty_order` | `fix_injected_bug` | `order` | `medium` | - | - | - | REJECTED (`TESTS_PASSED_ON_BASE`) |
-| `task_003_product_sorting_pagination` | `refactor` | `product` | `hard` | 3x PASS | **64.8%** (177/273) | 100% | ACCEPTED |
-| `task_004_prevent_duplicate_email` | `add_validation` | `user` | `easy` | 1x PASS | - | - | REJECTED (`TESTS_FAILED_WITH_SOLUTION`) |
-| `task_005_update_cart_item_quantity` | `add_endpoint` | `cart` | `medium` | 3x PASS | **61.4%** (156/254) | 100% | ACCEPTED |
-| `task_006_paginated_order_history` | `performance_fix` | `order` | `hard` | 3x PASS | **63.8%** (169/265) | 100% | ACCEPTED |
-| `task_007_product_search` | `add_feature` | `product` | `easy` | 3x PASS | **60.6%** (140/231) | 100% | ACCEPTED |
-| `task_008_unique_email_registration` | `fix_injected_bug` | `user` | `medium` | 1x PASS | - | - | REJECTED (`TESTS_FAILED_WITH_SOLUTION`) |
-| `task_009_cart_detail_view` | `refactor` | `cart` | `hard` | 3x PASS | **76.0%** (79/104) | 100% | ACCEPTED |
-| `task_010_prevent_double_cancel` | `add_validation` | `order` | `easy` | 3x PASS | - | - | REJECTED (`EXISTING_TESTS_BROKEN`) |
-
-#### Live Zero-Fixture `notes_api` (`--n 5 --model gemini-3.1-flash-lite`) Breakdown
-
-| Task ID | Type | Entity | Difficulty | Repeat Runs | `mutmut` Score | Baseline Solve | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `task_001_update_note` | `add_feature` | `note` | `easy` | 3x PASS | **67.7%** (92/136) | 100% | ACCEPTED |
-| `task_002_prevent_duplicate_notebook_names` | `fix_injected_bug` | `notebook` | `medium` | 3x PASS | **60.7%** (34/56) | 100% | ACCEPTED |
-| `task_003_note_sorting_and_summary` | `refactor` | `note` | `hard` | 3x PASS | **64.7%** (88/136) | 100% | ACCEPTED |
-| `task_004_notebook_name_length_limit` | `add_validation` | `notebook` | `easy` | 3x PASS | **57.9%** (33/57) | - | REJECTED (`LOW_MUTATION_SCORE`) |
-| `task_005_update_note_endpoint` | `add_endpoint` | `note` | `medium` | 3x PASS | 67.7% (92/136) | - | REJECTED (`DUPLICATE_TASK`, `emb=0.83`) |
-
-> **Why rejections matter:** Across live Gemini runs, the verification funnel caught and rejected an already-implemented validation rule (`TESTS_PASSED_ON_BASE`), two case-sensitivity mismatches between tests and patches (`TESTS_FAILED_WITH_SOLUTION`), a patch that broke base tests by spelling `"canceled"` vs `"cancelled"` (`EXISTING_TESTS_BROKEN`), weak mutation coverage at `57.9%` (`LOW_MUTATION_SCORE`), and a near-duplicate note update endpoint (`DUPLICATE_TASK`, `emb=0.83`).
-
-### Offline Deterministic Demo (`local-synthesizer` + Docker)
-
-| Repository | LOC | Generated | Accepted | Acceptance Rate | Top Rejection Reasons |
+| Repository | LOC | Fixtures? | Mode | Accepted / Generated | Rejection Reasons Triggered |
 | --- | --- | --- | --- | --- | --- |
-| `examples/shop_app` | 478 | 8 | 5 | **62.5%** | `TESTS_PASSED_ON_BASE` (1), `LOW_MUTATION_SCORE` (1), `DUPLICATE_TASK` (1) |
-| `examples/todo_api` | 306 | 3 | 2 | **66.7%** | `LOW_MUTATION_SCORE` (1) |
-| **Combined Offline** | **784** | **11** | **7** | **63.6%** | `LOW_MUTATION_SCORE` (2), `TESTS_PASSED_ON_BASE` (1), `DUPLICATE_TASK` (1) |
+| `examples/shop_app` | 478 | Unused in live | `gemini-3.1-flash-lite` | **6 / 10 (60.0%)** | `TESTS_PASSED_ON_BASE`, `TESTS_FAILED_WITH_SOLUTION`, `EXISTING_TESTS_BROKEN` (`"cancelled"` -> `"canceled"`) |
+| `examples/notes_api` | 276 | **Zero fixtures** | `gemini-3.1-flash-lite` | **3 / 5 (60.0%)** | `LOW_MUTATION_SCORE` (`57.9%`), `DUPLICATE_TASK` (`emb=0.83`) |
+| `examples/shop_app` | 478 | Built-in | `local-synthesizer` (`--offline`) | **5 / 8 (62.5%)** | `TESTS_PASSED_ON_BASE`, `LOW_MUTATION_SCORE`, `DUPLICATE_TASK` (`emb=0.93`) |
+| `examples/todo_api` | 306 | Zero custom code | `local-synthesizer` (`--offline`) | **2 / 3 (66.7%)** | `LOW_MUTATION_SCORE` (`0.0%`) |
 
-### Offline `shop_app` Per-Task Breakdown
+### Models Declared & Limitations
 
-| Task ID | Type | Entity | Difficulty | Repeat Runs | `mutmut` Score | Baseline Solve | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `task_001_cart_discount` | `add_feature` | `cart` | `medium` | 3x PASS | **70.8%** (34/48) | 0% | ACCEPTED |
-| `task_002_order_history` | `add_endpoint` | `order` | `easy` | 3x PASS | **83.3%** (15/18) | 100% | ACCEPTED (1 retry) |
-| `task_003_product_validation` | `add_validation` | `product` | `medium` | 3x PASS | **72.2%** (26/36) | 0% | ACCEPTED |
-| `task_004_weak_test_candidate` | `refactor` | `product` | `easy` | - | - | - | REJECTED (`TESTS_PASSED_ON_BASE`) |
-| `task_005_order_bulk_lookup` | `performance_fix` | `product` | `hard` | 3x PASS | **72.1%** (31/43) | 0% | ACCEPTED |
-| `task_006_fix_cart_update_qty` | `fix_injected_bug` | `cart` | `medium` | 3x PASS | **65.6%** (21/32) | 0% | ACCEPTED |
-| `task_007_user_email_lookup` | `add_validation` | `user` | `easy` | 3x PASS | **45.5%** (5/11) | - | REJECTED (`LOW_MUTATION_SCORE`) |
-| `task_008_cart_discount_duplicate` | `add_feature` | `cart` | `medium` | 3x PASS | 70.8% (34/48) | - | REJECTED (`DUPLICATE_TASK`, `emb=0.93`) |
-
-### Offline `todo_api` Per-Task Breakdown (Zero Changes to `taskgen`)
-
-| Task ID | Type | Entity | Difficulty | Repeat Runs | `mutmut` Score | Baseline Solve | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `task_001_todo_tag_filter` | `add_feature` | `todoitem` | `medium` | 3x PASS | **90.9%** (10/11) | 0% | ACCEPTED |
-| `task_002_project_summary` | `add_endpoint` | `project` | `easy` | 3x PASS | **88.9%** (8/9) | 100% | ACCEPTED |
-| `task_003_project_dup_validation` | `add_validation` | `project` | `easy` | 3x PASS | **0.0%** (0/1) | - | REJECTED (`LOW_MUTATION_SCORE`) |
-
----
-
-## Limitations
-
-- **Validation and bug-fix tasks reject most often**: `add_validation` and `fix_injected_bug` tasks depend closely on subtle existing repository rules (for example, `TESTS_PASSED_ON_BASE` when a check already existed, `TESTS_FAILED_WITH_SOLUTION` on case-sensitivity mismatches, or `EXISTING_TESTS_BROKEN` when changing `"cancelled"` to `"canceled"`).
-- **Variation type labels vs. observable behavior**: Because accepted tasks must fail on the base repository and pass after the solution diff, `refactor` and `performance_fix` variation slots frequently materialize as testable behavior/API enhancements (sorting, `summary` fields, or paginated endpoints) on compact repos.
-- **Mutation scores sit near the 60% gate**: Accepted Gemini tasks scored between `60.6%` and `76.0%` (`60.7%–67.7%` on `notes_api`), while borderline test suites such as `notes_api` `task_004` (`57.9%`) were rejected; tasks right above the line such as `task_002` (`60.7%`) can be sensitive to ~1–2 point `mutmut` variance on fresh, uncached runs.
-- **Free-tier API quotas limit large live runs**: Models such as `gemini-4-hydrogen` and `gemini-3-flash` cap at `20 requests/day` on Google AI Studio Free Tier, whereas one 10-task pipeline run requires ~30–40 requests. Use `--model gemini-3.1-flash-lite` for live runs or replay `.taskgen_cache/`.
-- **Small local models vs. Gemini**: Early live probes with local `qwen2.5-coder-7b-instruct` (via LM Studio on 8 GB VRAM) yielded `0/3` and `0/2` accepted tasks due to slow inference plus patch/test generation errors, compared to **6/10** (`60.0%`) on `shop_app` and **3/5** (`60.0%`) on zero-fixture `notes_api` with `gemini-3.1-flash-lite`.
-- **Mutation testing runtime & scope**: `mutmut` runs per mutant inside Linux Docker containers with strict UTF-8 stdio decoding (`PYTHONUTF8=1`, `errors="replace"`), rejecting Docker tasks with `MUTATION_RUN_FAILED` if `mutmut` fails rather than silently skipping; `--sandbox-mode local` skips mutation scoring on Windows (`mutmut` 2.x requires POSIX `fork()`), and the current AST parser and runner target Python + `pytest` repositories.
-
----
-
-## Use Cases
-
-1. **Coding Agent Evaluation Benchmarks**: Produce contamination-resistant, execution-verified tasks with per-requirement test traceability and empirical baseline difficulty scores.
-2. **RLVR / SFT Training Data**: Export self-contained `(task.md, base_commit, tests/, Dockerfile)` environments with verified `solution.patch` trajectories and dense pass/fail verification rewards.
-3. **Regression & Spec Coverage Audits**: Identify under-tested product requirements via `mutmut` mutation scores and `report.html`.
+- **Primary Generator Model**: `gemini-3.1-flash-lite` via Google Gemini Developer API (selected over `gemini-4-hydrogen`, whose free-tier quota capped at `20 req/day`, and over small local `qwen2.5-coder-7b-instruct` which achieved `0/5` across early probes).
+- **Large Single-File Modules (`src/click/core.py` at 152 KB)**: Even with class/method/parent AST slicing (`45 KB` budget for touched files and verbatim error-snippet hints on `SEARCH/REPLACE` retries), speculative blind `testgen` prompts still trigger `TESTS_FAILED_WITH_SOLUTION` (`5/12` in the Click run) when `TaskSpec` omits exact formatting or strict error wording.
+- **`mutmut 2.5.1` on Modern `pyproject.toml` + Windows**: `mutmut` runs inside ephemeral Linux Docker containers (`--network=none`, `PYTHONUTF8=1`) with an in-container `tomllib` shim for `toml.load` (`pyproject.toml` multiline tables) and `pre_mutation` scoping to solution-touched lines. If `.mutmut-cache` fails in Docker mode, tasks are strictly rejected (`MUTATION_RUN_FAILED`) rather than skipped.
+- **Borderline Mutation Variance**: Tasks near the `60%` threshold (such as `task_012_bash_completion_version_cache` at `60.0%` `3/5` or earlier `notes_api` tasks around `61%–68%`) can vary by 1–2 mutants on fresh uncached LLM generations. Commit `.taskgen_cache/` (`239` entries, `846.9 KB`, verified zero keys) enables deterministic prompt replay while Docker + Harbor re-execute everything live.

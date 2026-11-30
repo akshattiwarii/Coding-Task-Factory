@@ -28,6 +28,21 @@ CONSTRAINT_POOL = [
     "Validate boundary conditions and empty payloads explicitly.",
 ]
 
+LIBRARY_CONSTRAINT_POOL = [
+    "Maintain full backwards compatibility with existing public APIs, defaults, and tests.",
+    "Emit zero Python warnings (warnings are treated as errors in the test suite).",
+    "Keep top-level imports lazy so startup import budgets remain unchanged.",
+    "Handle boundary cases and invalid parameters with clear standard exceptions.",
+    "Ensure new behavior integrates cleanly with existing formatting, parsing, or runner hooks.",
+]
+
+TRACK1_TASK_TYPES: list[TaskType] = [
+    TaskType.ADD_FEATURE,
+    TaskType.ADD_VALIDATION,
+    TaskType.REFACTOR,
+    TaskType.PERFORMANCE_FIX,
+]
+
 
 @dataclass
 class DedupeResult:
@@ -145,12 +160,55 @@ class VariationEngine:
         embedding_threshold: float = 0.85,
         ast_diff_threshold: float = 0.82,
         use_sentence_transformers: bool = False,
+        exclude_bug_fixes: bool = False,
     ) -> None:
         self.rng = random.Random(seed)
         self.embedding_threshold = embedding_threshold
         self.ast_diff_threshold = ast_diff_threshold
         self.use_sentence_transformers = use_sentence_transformers
+        self.exclude_bug_fixes = exclude_bug_fixes
         self._accepted: list[tuple[TaskSpec, SolutionPatch]] = []
+
+    @staticmethod
+    def _diverse_entities(repo_map: RepoMap) -> list[str]:
+        """Order domain entities so consecutive slots cover distinct source modules first."""
+        has_routes = any(m.routes for m in repo_map.modules if not m.is_test)
+        if has_routes or len(repo_map.domain_entities) <= 8:
+            return repo_map.domain_entities or ["core"]
+
+        by_module: list[tuple[int, str, str]] = []
+        for mod in repo_map.modules:
+            if mod.is_test or Path(mod.path).name.startswith("_"):
+                continue
+            candidates = [
+                c
+                for c in mod.classes
+                if c.name.lower() in repo_map.domain_entities
+                and not c.name.endswith(("InfoDict", "Stdin"))
+                and "Enum" not in " ".join(c.bases)
+                and "TypedDict" not in " ".join(c.bases)
+            ]
+            if not candidates:
+                candidates = [
+                    c for c in mod.classes if c.name.lower() in repo_map.domain_entities
+                ]
+            if candidates:
+                best = max(candidates, key=lambda c: (len(c.methods), c.end_lineno - c.lineno))
+                by_module.append((mod.loc, mod.path, best.name.lower()))
+
+        # Prefer rich core Click/library modules first, then vary one module per slot.
+        by_module.sort(key=lambda item: (-item[0], item[1]))
+        ordered: list[str] = []
+        seen: set[str] = set()
+        for _, _, ename in by_module:
+            if ename not in seen:
+                ordered.append(ename)
+                seen.add(ename)
+        for ename in repo_map.domain_entities:
+            if ename not in seen:
+                ordered.append(ename)
+                seen.add(ename)
+        return ordered or ["core"]
 
     def plan_slot(
         self,
@@ -159,14 +217,26 @@ class VariationEngine:
         task_types: list[TaskType] | None = None,
     ) -> tuple[TaskType, str, Difficulty, str]:
         """Select a varied (task_type, domain_entity, difficulty, constraint) tuple."""
-        types = task_types or list(TaskType)
-        entities = repo_map.domain_entities or ["core"]
+        has_routes = any(m.routes for m in repo_map.modules if not m.is_test)
+        if task_types is not None:
+            types = list(task_types)
+        elif self.exclude_bug_fixes:
+            types = list(TRACK1_TASK_TYPES)
+        elif not has_routes:
+            types = [t for t in TaskType if t != TaskType.ADD_ENDPOINT]
+        else:
+            types = list(TaskType)
+        if not has_routes and TaskType.ADD_ENDPOINT in types and len(types) > 1:
+            types = [t for t in types if t != TaskType.ADD_ENDPOINT]
+
+        entities = self._diverse_entities(repo_map)
         difficulties = [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD]
+        pool = CONSTRAINT_POOL if has_routes else LIBRARY_CONSTRAINT_POOL
 
         t_type = types[(index - 1) % len(types)]
         entity = entities[(index - 1) % len(entities)]
         difficulty = difficulties[(index - 1) % len(difficulties)]
-        constraint = CONSTRAINT_POOL[(index - 1) % len(CONSTRAINT_POOL)]
+        constraint = pool[(index - 1) % len(pool)]
         return t_type, entity, difficulty, constraint
 
     @staticmethod

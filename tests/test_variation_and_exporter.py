@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from taskgen.analyzer import analyze_repo
-from taskgen.exporter import build_traceability_rows, export_task_bundle
+from taskgen.exporter import build_traceability_rows, export_harbor_task, export_task_bundle
 from taskgen.llm import LLMClient
 from taskgen.proposer import TaskProposer
 from taskgen.schemas import (
@@ -14,6 +14,7 @@ from taskgen.schemas import (
     PytestRunResult,
     SandboxMode,
     SolutionPatch,
+    TaskType,
     ValidationResult,
 )
 from taskgen.solver import SolutionSolver
@@ -102,3 +103,79 @@ def test_variation_diversity_matrix_and_bundle_export(tmp_path: Path):
     assert len(build_traceability_rows(spec, suite)) == 2
     assert meta.baseline_solve_rate == 0.5
     assert isinstance(SolutionPatch.model_validate(sol.model_dump()), SolutionPatch)
+
+
+def test_track1_harbor_export_and_feature_variation(tmp_path: Path):
+    import tomllib
+
+    from harbor.models.task.config import TaskConfig
+
+    repo_map = analyze_repo(SHOP_APP)
+    commit_40 = "a" * 40
+    repo_map = repo_map.model_copy(
+        update={
+            "base_commit": commit_40,
+            "repo_url": "https://github.com/pallets/click.git",
+            "license_name": "BSD-3-Clause",
+        }
+    )
+
+    engine = VariationEngine(seed=42, exclude_bug_fixes=True)
+    planned_types = [engine.plan_slot(i, repo_map)[0] for i in range(1, 7)]
+    assert TaskType.FIX_INJECTED_BUG not in planned_types
+
+    llm = LLMClient(cache_dir=tmp_path / "cache", offline=True)
+    spec = TaskProposer(llm).propose(repo_map, task_index=1)
+    sol = SolutionSolver(llm).solve(SHOP_APP, repo_map, spec)
+    suite = TestGenerator(llm).generate(spec, repo_map)
+    validation = ValidationResult(
+        task_id=spec.id,
+        accepted=True,
+        base_run=PytestRunResult(run_index=0, phase="base", exit_code=1, failed=3, total=3),
+        solution_runs=[
+            PytestRunResult(run_index=i, phase="solution", exit_code=0, passed=3, total=3)
+            for i in range(3)
+        ],
+        mutation=MutationResult(
+            ran=True, total_mutants=10, killed=8, survived=2, score=0.8, passed_threshold=True
+        ),
+        sandbox_mode=SandboxMode.DOCKER,
+        docker_image_digest="python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+    )
+
+    harbor_dir = export_harbor_task(
+        tmp_path / "harbor_tasks",
+        repo_map=repo_map,
+        spec=spec,
+        solution=sol,
+        test_suite=suite,
+        validation=validation,
+        nop_reward=0.0,
+        oracle_reward=1.0,
+    )
+
+    assert (harbor_dir / "instruction.md").is_file()
+    assert (harbor_dir / "environment" / "Dockerfile").is_file()
+    assert (harbor_dir / "solution" / "fix.patch").is_file()
+    assert (harbor_dir / "solution" / "solve.sh").is_file()
+    assert (harbor_dir / "tests" / "test.sh").is_file()
+    assert (harbor_dir / "tests" / "grade.py").is_file()
+    assert (harbor_dir / "tests" / "fail_to_pass.json").is_file()
+    assert (harbor_dir / "tests" / "pass_to_pass.json").is_file()
+    assert b"\r\n" not in (harbor_dir / "solution" / "solve.sh").read_bytes()
+    assert b"\r\n" not in (harbor_dir / "tests" / "test.sh").read_bytes()
+
+    instruction = (harbor_dir / "instruction.md").read_text(encoding="utf-8")
+    assert "solution.patch" not in instruction
+    assert "Requirement-to-Test" not in instruction
+
+    toml_text = (harbor_dir / "task.toml").read_text(encoding="utf-8")
+    parsed_toml = tomllib.loads(toml_text)
+    assert parsed_toml["metadata"]["base_commit"] == commit_40
+    assert parsed_toml["metadata"]["baseline_nop_reward"] == 0.0
+    assert parsed_toml["metadata"]["oracle_reward"] == 1.0
+    cfg = TaskConfig.model_validate_toml(toml_text)
+    assert cfg.metadata["base_commit"] == commit_40
+
+    grade_text = (harbor_dir / "tests" / "grade.py").read_text(encoding="utf-8")
+    assert "passed >= total and feat_proc.returncode == 0" in grade_text

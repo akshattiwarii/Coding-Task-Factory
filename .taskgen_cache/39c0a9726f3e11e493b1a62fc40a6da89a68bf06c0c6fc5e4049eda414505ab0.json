@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t9_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_009_bad_argument_usage_hint\",\n  \"title\": \"Add suggested_usage support to BadArgumentUsage\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"badargumentusage\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update BadArgumentUsage.__init__ to accept an optional 'suggested_usage' string parameter.\",\n      \"acceptance_criteria\": \"The constructor signature becomes __init__(self, message, ctx=None, suggested_usage=None).\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Override format_message in BadArgumentUsage to append the suggested_usage string to the error output if provided.\",\n      \"acceptance_criteria\": \"When suggested_usage is provided, the output of format_message includes the original message followed by a newline and the suggested_usage string formatted as 'Usage: <suggested_usage>'.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BadArgumentUsage can now be raised with a specific usage hint that appears in the CLI error output.\",\n    \"Existing code raising BadArgumentUsage without the new parameter remains fully functional.\"\n  ],\n  \"files_likely_touched\": [\"src/click/exceptions.py\"],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing BadArgumentUsage(message, ctx) calls.\",\n    \"Do not modify the existing UsageError or ClickException base classes.\",\n    \"The suggested_usage string must be appended only if it is not None.\"\n  ]\n}"
+}

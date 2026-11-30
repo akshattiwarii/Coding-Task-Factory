@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "testgen_task_001_add_is_root_property_a3_s1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "```python\nimport pytest\nimport click\nfrom click.testing import CliRunner\n\n@pytest.mark.req(\"R1\")\ndef test_is_root_property_top_level():\n    \"\"\"Verify that is_root is True for a top-level command context.\"\"\"\n    runner = CliRunner()\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        assert ctx.is_root is True\n\n    result = runner.invoke(cli, [])\n    assert result.exit_code == 0\n\n@pytest.mark.req(\"R1\")\ndef test_is_root_property_nested():\n    \"\"\"Verify that is_root is False for a nested subcommand context.\"\"\"\n    runner = CliRunner()\n\n    @click.group()\n    @click.pass_context\n    def group(ctx):\n        assert ctx.is_root is True\n\n    @group.command()\n    @click.pass_context\n    def sub(ctx):\n        assert ctx.is_root is False\n\n    result = runner.invoke(group, [\"sub\"])\n    assert result.exit_code == 0\n\n@pytest.mark.req(\"R1\")\ndef test_is_root_read_only():\n    \"\"\"Verify that is_root is a read-only property.\"\"\"\n    runner = CliRunner()\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        with pytest.raises(AttributeError):\n            ctx.is_root = False\n\n    result = runner.invoke(cli, [])\n    assert result.exit_code == 0\n\n@pytest.mark.req(\"R1\")\ndef test_is_root_property_exists_on_context():\n    \"\"\"Verify the property exists on the Context class.\"\"\"\n    ctx = click.Context(click.Command(\"test\"))\n    assert hasattr(ctx, \"is_root\")\n    assert ctx.is_root is True\n```"
+}

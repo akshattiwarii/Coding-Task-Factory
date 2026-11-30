@@ -249,3 +249,78 @@ def test_solver_strips_orphan_trailing_fence_without_opening_fence():
     )
     blocks = _extract_file_blocks(raw)
     assert blocks == {"routes.py": "def ping():\n    return 'ok'"}
+
+
+def test_solver_applies_search_replace_edit_blocks(tmp_path: Path):
+    from taskgen.analyzer import analyze_repo
+    from taskgen.proposer import TaskProposer
+    from taskgen.solver import SolutionSolver, apply_unified_diff
+
+    repo = tmp_path / "lib_repo"
+    repo.mkdir()
+    (repo / "formatter.py").write_text(
+        "class Formatter:\n"
+        "    def format_text(self, value: str) -> str:\n"
+        "        return value.strip()\n",
+        encoding="utf-8",
+    )
+    repo_map = analyze_repo(repo)
+    spec = TaskProposer(LLMClient(cache_dir=tmp_path / "c1", offline=True)).propose(
+        repo_map, task_index=1
+    )
+    solver = SolutionSolver(
+        LLMClient(
+            cache_dir=tmp_path / "c2",
+            offline=True,
+            offline_responder=lambda tag, prompt: (
+                "SUMMARY: Support uppercase flag in format_text\n"
+                "=== EDIT: formatter.py ===\n"
+                "<<< SEARCH\n"
+                "    def format_text(self, value: str) -> str:\n"
+                "        return value.strip()\n"
+                "=== REPLACE\n"
+                "    def format_text(self, value: str, upper: bool = False) -> str:\n"
+                "        text = value.strip()\n"
+                "        return text.upper() if upper else text\n"
+                ">>> END\n"
+            ),
+        )
+    )
+    patch = solver.solve(repo, repo_map, spec)
+    assert patch.files_modified == ["formatter.py"]
+    apply_unified_diff(repo, patch.diff)
+    assert "upper: bool = False" in (repo / "formatter.py").read_text(encoding="utf-8")
+
+
+def test_solver_tolerates_git_conflict_delimiters_and_function_slicing(tmp_path: Path):
+    from taskgen.analyzer import analyze_repo
+    from taskgen.proposer import TaskProposer
+    from taskgen.solver.generator import SolutionSolver, _extract_edit_blocks
+
+    repo = tmp_path / "big_repo"
+    repo.mkdir()
+    big_file = repo / "core.py"
+    padding = "\n".join(f"_UNUSED_{i} = {i}" for i in range(950))
+    big_file.write_text(
+        f"{padding}\n\ndef abort_cmd(code: int = 1) -> None:\n    raise SystemExit(code)\n",
+        encoding="utf-8",
+    )
+    repo_map = analyze_repo(repo)
+    spec = TaskProposer(LLMClient(cache_dir=tmp_path / "c1", offline=True)).propose(
+        repo_map, task_index=1, domain_entity="abort_cmd"
+    )
+    ctx = SolutionSolver._collect_context_files(repo, repo_map, spec)
+    assert "def abort_cmd(" in ctx["core.py"]
+
+    fenced_edit = (
+        "=== EDIT: core.py ===\n"
+        "```python\n"
+        "<<<<<<< SEARCH\n"
+        "def abort_cmd(code: int = 1) -> None:\n"
+        "======= REPLACE\n"
+        "def abort_cmd(code: int = 1, message: str | None = None) -> None:\n"
+        ">>>>>>> END\n"
+        "```\n"
+    )
+    updated = _extract_edit_blocks(repo, fenced_edit)
+    assert "message: str | None = None" in updated["core.py"]

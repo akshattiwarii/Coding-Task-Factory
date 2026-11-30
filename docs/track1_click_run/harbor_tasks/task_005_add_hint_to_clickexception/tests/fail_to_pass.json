@@ -1,0 +1,7 @@
+[
+  "tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_backwards_compatibility",
+  "tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_color_consistency",
+  "tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_attribute",
+  "tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_displays_hint",
+  "tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_no_hint_behavior"
+]

@@ -50,6 +50,7 @@ class RejectionReason(str, Enum):
     LOW_MUTATION_SCORE = "LOW_MUTATION_SCORE"
     MUTATION_RUN_FAILED = "MUTATION_RUN_FAILED"
     DUPLICATE_TASK = "DUPLICATE_TASK"
+    HARBOR_VERIFICATION_FAILED = "HARBOR_VERIFICATION_FAILED"
     SANDBOX_ERROR = "SANDBOX_ERROR"
 
 
@@ -110,6 +111,8 @@ class RepoMap(BaseModel):
     repo_name: str
     root_path: str
     base_commit: str
+    repo_url: str | None = None
+    license_name: str | None = None
     python_files: int = Field(ge=0)
     total_loc: int = Field(ge=0)
     dependencies: list[str] = Field(default_factory=list)
@@ -285,6 +288,9 @@ class TaskMetadata(BaseModel):
     flakiness_passed: bool = True
     repeat_runs: int = Field(ge=1, default=1)
     baseline_solve_rate: float | None = None
+    harbor_nop_reward: float | None = None
+    harbor_oracle_reward: float | None = None
+    harbor_task_dir: str | None = None
     traceability: list[TraceabilityRow] = Field(default_factory=list)
 
 

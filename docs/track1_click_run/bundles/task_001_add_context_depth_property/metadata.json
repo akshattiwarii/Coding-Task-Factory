@@ -1,0 +1,31 @@
+{
+  "task_id": "task_001_add_context_depth_property",
+  "title": "Add a public depth property to Context",
+  "task_type": "add_feature",
+  "domain_entity": "context",
+  "difficulty": "easy",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "mutation_score": 0.8,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": null,
+  "harbor_nop_reward": null,
+  "harbor_oracle_reward": null,
+  "harbor_task_dir": null,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Add a public read-only property 'depth' to the Context class that returns the integer nesting level of the current context.",
+      "test_ids": [
+        "test_context_depth_property",
+        "test_context_depth_read_only",
+        "test_context_depth_with_cli_runner"
+      ],
+      "covered": true
+    }
+  ]
+}

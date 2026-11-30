@@ -1,0 +1,7 @@
+[
+  "tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_behavior",
+  "tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_with_empty_in_choices",
+  "tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_init",
+  "tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_validation",
+  "tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_with_empty_in_choices"
+]

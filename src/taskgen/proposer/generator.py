@@ -62,39 +62,105 @@ class TaskProposer:
         self.max_schema_retries = max_schema_retries
 
     @staticmethod
-    def _summarize_repo(repo_map: RepoMap) -> str:
+    def _summarize_repo(repo_map: RepoMap, focus_entity: str | None = None) -> str:
         from pathlib import Path
 
         root = Path(repo_map.root_path)
         modules_summary = []
         code_snippets: dict[str, str] = {}
-        char_budget = 16000
+        char_budget = 56000
         non_test_mods = [m for m in repo_map.modules if not m.is_test]
-        per_file_cap = max(2500, char_budget // max(1, len(non_test_mods)))
-        for mod in non_test_mods:
+        # Order public modules first and prioritize modules matching focus_entity.
+        entity_low = (focus_entity or "").lower()
+
+        def _mod_rank(m):
+            name = Path(m.path).stem
+            entity_hit = (
+                0
+                if (
+                    entity_low
+                    and (
+                        entity_low in m.path.lower()
+                        or any(entity_low in c.name.lower() for c in m.classes)
+                        or any(
+                            entity_low in mt.name.lower()
+                            for c in m.classes
+                            for mt in c.methods
+                        )
+                        or any(entity_low in fn.name.lower() for fn in m.functions)
+                    )
+                )
+                else 1
+            )
+            private_flag = 1 if name.startswith("_") and name != "__init__" else 0
+            return (entity_hit, private_flag, m.path)
+
+        ordered_mods = sorted(non_test_mods, key=_mod_rank)
+        per_file_cap = max(2500, char_budget // max(1, min(8, len(ordered_mods))))
+        for mod_idx, mod in enumerate(ordered_mods):
             modules_summary.append(
                 {
                     "path": mod.path,
                     "classes": [
                         {
                             "name": c.name,
-                            "methods": [f"{m.name}({', '.join(m.args)})" for m in c.methods],
+                            "methods": [
+                                f"{m.name}({', '.join(m.args)})"
+                                for m in c.methods
+                                if not m.name.startswith("__") or m.name == "__init__"
+                            ][:80],
                         }
                         for c in mod.classes
+                        if not c.name.startswith("_")
                     ],
-                    "functions": [f"{f.name}({', '.join(f.args)})" for f in mod.functions],
+                    "functions": [
+                        f"{f.name}({', '.join(f.args)})"
+                        for f in mod.functions
+                        if not f.name.startswith("_")
+                    ][:80],
                     "routes": [f"{','.join(r.methods)} {r.path}" for r in mod.routes],
                 }
             )
             mod_file = root / mod.path
             if mod_file.is_file() and char_budget > 0:
-                txt = mod_file.read_text(encoding="utf-8")[: min(per_file_cap, char_budget)]
+                raw_text = mod_file.read_text(encoding="utf-8")
+                lines = raw_text.splitlines()
+                matching_cls = [
+                    c
+                    for c in mod.classes
+                    if entity_low
+                    and (
+                        entity_low in c.name.lower()
+                        or any(entity_low in mt.name.lower() for mt in c.methods)
+                    )
+                ]
+                matching_fns = [
+                    f for f in mod.functions if entity_low and entity_low in f.name.lower()
+                ]
+                is_primary = mod_idx == 0 or (
+                    entity_low
+                    and (entity_low in mod.path.lower() or bool(matching_cls) or bool(matching_fns))
+                )
+                if is_primary and len(raw_text) <= 52000 and len(lines) <= 1500:
+                    txt = raw_text[:char_budget]
+                elif len(lines) > 300 and (matching_cls or matching_fns):
+                    target_sym = matching_cls[0] if matching_cls else matching_fns[0]
+                    start = max(0, target_sym.lineno - 1)
+                    end = min(len(lines), target_sym.end_lineno)
+                    txt = f"# lines {start + 1}-{end} of {mod.path}\n" + "\n".join(
+                        lines[start:end]
+                    )
+                    slice_cap = 28000 if is_primary else per_file_cap * 2
+                    txt = txt[: min(slice_cap, char_budget)]
+                else:
+                    file_cap = min(14000 if is_primary else per_file_cap, char_budget)
+                    txt = raw_text[:file_cap]
                 code_snippets[mod.path] = txt
                 char_budget -= len(txt)
         return json.dumps(
             {
                 "repo_name": repo_map.repo_name,
-                "domain_entities": repo_map.domain_entities,
+                "domain_entities": repo_map.domain_entities[:25],
                 "dependencies": repo_map.dependencies,
                 "modules": modules_summary,
                 "current_source_overview": code_snippets,
@@ -111,6 +177,8 @@ class TaskProposer:
         domain_entity: str | None = None,
         difficulty: Difficulty | None = None,
         avoid_titles: list[str] | None = None,
+        exclude_bug_fixes: bool = False,
+        upstream_features: list[str] | None = None,
     ) -> TaskSpec:
         """Propose a single validated TaskSpec, retrying if JSON or schema validation fails."""
         entity_hint = domain_entity or repo_map.domain_entities[
@@ -119,36 +187,17 @@ class TaskProposer:
         diff_hint = difficulty or Difficulty.MEDIUM
         avoid_block = ""
         if avoid_titles:
-            avoid_block = f"\nAvoid duplicating these existing task titles: {avoid_titles}\n"
-
-        type_guidance = {
-            TaskType.ADD_FEATURE: (
-                "Propose a NEW feature (new endpoint or new option/field) clearly NOT in "
-                "current_source_overview."
-            ),
-            TaskType.ADD_ENDPOINT: (
-                "Propose a NEW HTTP route (GET/POST/PUT/DELETE) on an existing entity that "
-                "currently returns 404 on the base repo."
-            ),
-            TaskType.ADD_VALIDATION: (
-                "Propose a NEW input validation or duplicate/conflict guard returning HTTP 400 "
-                "or 409 that the base code does NOT currently reject."
-            ),
-            TaskType.FIX_INJECTED_BUG: (
-                "Do NOT claim an existing working function has a math bug. Instead specify a "
-                "concrete missing edge-case guard or missing update operation (e.g. "
-                "PUT /cart/<user_id>/items/<product_id> handling quantity=0 or negative inputs, "
-                "or rejecting invalid state transitions) that currently returns 404/wrong status."
-            ),
-            TaskType.REFACTOR: (
-                "Propose a testable behavior/API enhancement (e.g. sorting, summary fields in "
-                "JSON response, or normalized output formatting) not yet returned by the base repo."
-            ),
-            TaskType.PERFORMANCE_FIX: (
-                "Propose adding query filtering, pagination (limit/offset + total_count), or "
-                "batch/summary lookup on an endpoint that currently returns all records."
-            ),
-        }.get(task_type, "Propose concrete NEW observable behavior.")
+            avoid_block += f"\nAvoid duplicating these existing task titles: {avoid_titles}\n"
+        if upstream_features:
+            avoid_block += (
+                f"\nThese features already exist upstream — do NOT propose them: "
+                f"{upstream_features}\n"
+            )
+        if exclude_bug_fixes:
+            avoid_block += (
+                "\nCRITICAL SCOPE RULE: Bug-fix tasks are strictly OUT OF SCOPE. "
+                "Propose ONLY new feature-development or deliberate behavioral enhancements.\n"
+            )
 
         existing_routes = [
             f"{','.join(r.methods)} {r.path}"
@@ -156,10 +205,77 @@ class TaskProposer:
             if not m.is_test
             for r in m.routes
         ]
+        has_routes = bool(existing_routes)
+
+        if has_routes:
+            type_guidance = {
+                TaskType.ADD_FEATURE: (
+                    "Propose a NEW feature (new endpoint or new option/field) clearly NOT in "
+                    "current_source_overview."
+                ),
+                TaskType.ADD_ENDPOINT: (
+                    "Propose a NEW HTTP route (GET/POST/PUT/DELETE) on an existing entity that "
+                    "currently returns 404 on the base repo."
+                ),
+                TaskType.ADD_VALIDATION: (
+                    "Propose a NEW input validation or duplicate/conflict guard returning HTTP 400 "
+                    "or 409 that the base code does NOT currently reject."
+                ),
+                TaskType.FIX_INJECTED_BUG: (
+                    "Do NOT claim an existing working function has a math bug. Instead specify a "
+                    "concrete missing edge-case guard or missing update operation (e.g. "
+                    "PUT /cart/<user_id>/items/<product_id> handling quantity=0 or negative inputs"
+                    ", or rejecting invalid state transitions) that returns 404/wrong status."
+                ),
+                TaskType.REFACTOR: (
+                    "Propose a testable behavior/API enhancement (e.g. sorting, summary fields in "
+                    "JSON response, or normalized output formatting) not yet returned by base repo."
+                ),
+                TaskType.PERFORMANCE_FIX: (
+                    "Propose adding query filtering, pagination (limit/offset + total_count), or "
+                    "batch/summary lookup on an endpoint that currently returns all records."
+                ),
+            }.get(task_type, "Propose concrete NEW observable behavior.")
+            route_line = (
+                f"Already implemented routes (do NOT re-propose these existing behaviors): "
+                f"{existing_routes}\n"
+                "Keep the task focused (1-2 clear requirements R1, R2) with exact HTTP methods, "
+                "URL paths, status codes, and JSON keys. Only reference routes in `routes` OR "
+                "explicitly specify the exact new HTTP method and URL path in the requirement."
+            )
+        else:
+            type_guidance = {
+                TaskType.ADD_FEATURE: (
+                    "Propose a genuinely useful NEW public parameter, option, method, or "
+                    "observable feature cleanly absent from the base repo."
+                ),
+                TaskType.ADD_VALIDATION: (
+                    "Propose a NEW public validation rule, conflict check, or strict mode "
+                    "parameter on the target class/function raising a standard error on bad input."
+                ),
+                TaskType.REFACTOR: (
+                    "Propose a new structured output mode, extensible hook/callback, or "
+                    "behavior-changing API flag on the target class/function with distinct output."
+                ),
+                TaskType.PERFORMANCE_FIX: (
+                    "Propose a caching, bounded/lazy evaluation, batch, or early-exit flag "
+                    "with an observable public API parameter or bounded call-count guarantee."
+                ),
+            }.get(task_type, "Propose concrete NEW observable library/CLI feature behavior.")
+            route_line = (
+                "Target ONE primary module and ONE primary class/function in "
+                "`files_likely_touched` (avoid cross-file Command/Context hooks).\n"
+                "Do NOT re-propose any method already shown in `modules` or source.\n"
+                "Keep the task focused (1-2 clear, unambiguous requirements R1, R2) specifying "
+                "exact public class/function names, new parameter names, defaults, return values, "
+                "stdout/exit formatting, and exception types so spec-only tests align.\n"
+                "NEVER alter existing `to_info_dict()` or legacy introspection dict schemas, "
+                "and NEVER propose bug fixes or HTTP/Flask routes."
+            )
+
         base_prompt = (
-            f"Repository structure and current code:\n{self._summarize_repo(repo_map)}\n\n"
-            f"Already implemented routes (do NOT re-propose these existing behaviors): "
-            f"{existing_routes}\n"
+            f"Repository structure and current code:\n"
+            f"{self._summarize_repo(repo_map, focus_entity=entity_hint)}\n\n"
             f"Design task #{task_index} with:\n"
             f"- task_type: {task_type.value}\n"
             f"- domain_entity: {entity_hint}\n"
@@ -167,9 +283,7 @@ class TaskProposer:
             f"- id prefix: task_{task_index:03d}_\n"
             f"- guidance: {type_guidance}\n"
             f"{avoid_block}"
-            "Keep the task focused (1-2 clear requirements R1, R2) with exact HTTP methods, URL "
-            "paths, status codes, and JSON keys. Only reference routes in `routes` OR explicitly "
-            "specify the exact new HTTP method and URL path in the requirement."
+            f"{route_line}"
         )
 
         last_error = ""

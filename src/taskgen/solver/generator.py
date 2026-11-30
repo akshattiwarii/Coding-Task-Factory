@@ -16,22 +16,34 @@ from taskgen.proposer.generator import extract_json_object
 from taskgen.schemas import RepoMap, SolutionPatch, TaskSpec
 
 SYSTEM_PROMPT = """You are a senior Python engineer implementing a reference solution for a task.
-Output a concise SUMMARY line followed by the COMPLETE updated Python file(s) in this format:
+Output a concise SUMMARY line followed by updated Python file(s) using EITHER surgical EDIT blocks
+(preferred for large files) OR complete FILE blocks:
 
+Preferred for existing files (especially files >300 lines):
 SUMMARY: Brief one-line description of the change
+=== EDIT: relative/path.py ===
+<<< SEARCH
+# exact contiguous lines from the repository file
+=== REPLACE
+# updated replacement lines
+>>> END
+
+Or for files under 350 lines or new files:
 === FILE: relative/path.py ===
 ```python
 # complete updated contents of relative/path.py
 ```
 
 Rules:
-- Only output files you modified or created, using exact relative paths (e.g. store.py, routes.py).
-- Include the ENTIRE file content inside each fenced python block (never omit code with `...`).
-- CRITICAL: Keep existing module-level Blueprint/app variables (e.g. `api_bp`, `create_app`),
-  existing classes, existing methods, and existing routes verbatim unless changed by the spec!
-- If routes.py (or an API handler) calls ANY new method on `_store()` / store / repository, you MUST
-  also output `=== FILE: store.py ===` (the store module) implementing that exact method!
-- Keep all existing behavior and tests passing unless explicitly changed by the task spec.
+- Only output files you modified or created, using exact relative paths
+  (e.g. `src/click/formatting.py` or `store.py`).
+- In `=== EDIT: ... ===`, every `<<< SEARCH` block MUST match exact verbatim lines from the
+  shown file (including indentation). Multiple hunks under one `=== EDIT: ... ===` are supported.
+- In `=== FILE: ... ===`, include the ENTIRE file content inside the fenced python block.
+- Preserve existing module variables, public APIs, defaults, `to_info_dict()` schemas,
+  and tests unless changed by the spec.
+- Avoid adding unnecessary top-level stdlib imports in package modules imported at startup; import
+  new helpers inside functions/methods when appropriate, and emit zero warnings.
 """
 
 _HUNK_HEADER_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -242,6 +254,147 @@ def apply_unified_diff(repo_dir: Path | str, diff_text: str) -> list[str]:
 
 
 _FILE_HEADER_RE = re.compile(r"^=== FILE:\s*([^\r\n=]+?)\s*===\s*$", flags=re.MULTILINE)
+_EDIT_HEADER_RE = re.compile(r"^=== EDIT:\s*([^\r\n=]+?)\s*===\s*$", flags=re.MULTILINE)
+_SEARCH_REPLACE_RE = re.compile(
+    r"<{3,7}\s*SEARCH[^\r\n]*\r?\n(.*?)\r?\n={3,7}(?:\s*REPLACE)?[^\r\n]*\r?\n"
+    r"(.*?)\r?\n>{3,7}\s*END[^\r\n]*",
+    flags=re.DOTALL,
+)
+
+
+def _extract_edit_blocks(repo_dir: Path, cleaned: str) -> dict[str, str]:
+    """Apply === EDIT: path === (<<< SEARCH / === REPLACE / >>> END) hunks in memory."""
+    matches = list(_EDIT_HEADER_RE.finditer(cleaned))
+    if not matches:
+        return {}
+    updated: dict[str, str] = {}
+    for idx, match in enumerate(matches):
+        raw_rel = match.group(1).strip()
+        start = match.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
+        section = cleaned[start:end]
+        # Stop before any trailing === FILE: header in the same response.
+        file_next = _FILE_HEADER_RE.search(section)
+        if file_next:
+            section = section[: file_next.start()]
+
+        rel, target = _resolve_patch_target(repo_dir, raw_rel, is_new=False)
+        if not target.is_file():
+            raise SolutionGenerationError(f"EDIT target file does not exist: {raw_rel}")
+        text = updated.get(rel) or target.read_text(encoding="utf-8")
+
+        hunks = list(_SEARCH_REPLACE_RE.finditer(section))
+        if not hunks:
+            # Retry after stripping optional wrapping markdown fences around the EDIT section.
+            unwrapped = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", section.strip())
+            unwrapped = re.sub(r"\r?\n```\s*$", "", unwrapped)
+            hunks = list(_SEARCH_REPLACE_RE.finditer(unwrapped))
+        if not hunks:
+            raise SolutionGenerationError(
+                f"=== EDIT: {raw_rel} === contained no valid SEARCH/REPLACE blocks"
+            )
+        for hunk in hunks:
+            search_block = hunk.group(1)
+            replace_block = hunk.group(2)
+            count = text.count(search_block)
+            if count == 0:
+                # Try matching with trailing spaces trimmed per line if exact match missed.
+                stripped_search = "\n".join(ln.rstrip() for ln in search_block.splitlines())
+                orig_lines = text.splitlines()
+                s_lines = stripped_search.splitlines()
+                matched_span: tuple[int, int] | None = None
+                if s_lines:
+                    matches_idx = [
+                        i
+                        for i in range(len(orig_lines) - len(s_lines) + 1)
+                        if [ln.rstrip() for ln in orig_lines[i : i + len(s_lines)]] == s_lines
+                    ]
+                    if len(matches_idx) == 1:
+                        pos_i = matches_idx[0]
+                        matched_span = (pos_i, pos_i + len(s_lines))
+                if matched_span is None:
+                    # Fallback: line-strip unique match when block has >=2 non-empty lines.
+                    non_empty = [ln.strip() for ln in s_lines if ln.strip()]
+                    if len(non_empty) >= 2:
+                        norm_s = [ln.strip() for ln in s_lines]
+                        matches_strip = [
+                            i
+                            for i in range(len(orig_lines) - len(norm_s) + 1)
+                            if [ln.strip() for ln in orig_lines[i : i + len(norm_s)]] == norm_s
+                        ]
+                        if len(matches_strip) == 1:
+                            pos_i = matches_strip[0]
+                            matched_span = (pos_i, pos_i + len(norm_s))
+                            # Preserve original base indentation if uniform shift occurred.
+                            orig_ind = next(
+                                (
+                                    len(ol) - len(ol.lstrip())
+                                    for ol in orig_lines[pos_i : pos_i + len(norm_s)]
+                                    if ol.strip()
+                                ),
+                                0,
+                            )
+                            search_ind = next(
+                                (len(sl) - len(sl.lstrip()) for sl in s_lines if sl.strip()),
+                                0,
+                            )
+                            shift = orig_ind - search_ind
+                            if shift != 0:
+                                rep_lines = replace_block.splitlines()
+                                adjusted: list[str] = []
+                                for rl in rep_lines:
+                                    if not rl.strip():
+                                        adjusted.append("")
+                                    elif shift > 0:
+                                        adjusted.append((" " * shift) + rl)
+                                    elif rl.startswith(" " * (-shift)):
+                                        adjusted.append(rl[-shift:])
+                                    else:
+                                        adjusted.append(rl)
+                                replace_block = "\n".join(adjusted)
+                if matched_span is not None:
+                    orig_lines[matched_span[0] : matched_span[1]] = replace_block.splitlines()
+                    text = "\n".join(orig_lines) + ("\n" if text.endswith("\n") else "")
+                    continue
+
+                hint_snippet = ""
+                for sl in s_lines:
+                    sig = sl.strip()
+                    if sig.startswith(("def ", "class ")) or len(sig) >= 20:
+                        needle = sig[:40].split("(")[0]
+                        hit = next(
+                            (idx for idx, ol in enumerate(orig_lines) if needle in ol),
+                            None,
+                        )
+                        if hit is not None:
+                            lo = max(0, hit - 4)
+                            hi = min(len(orig_lines), hit + 30)
+                            hint_snippet = (
+                                f"\n\nActual verbatim lines in {rel} near `{needle}` "
+                                "(copy SEARCH lines verbatim from here):\n```python\n"
+                                + "\n".join(orig_lines[lo:hi])
+                                + "\n```"
+                            )
+                            break
+                raise SolutionGenerationError(
+                    f"SEARCH block not found verbatim in {rel}:\n{search_block[:300]}"
+                    f"{hint_snippet}"
+                )
+            if count > 1:
+                raise SolutionGenerationError(
+                    f"SEARCH block matched {count} locations in {rel}; include more context lines."
+                )
+            text = text.replace(search_block, replace_block, 1)
+
+        if rel.endswith(".py"):
+            try:
+                ast.parse(text)
+            except SyntaxError as exc:
+                raise SolutionGenerationError(
+                    f"Edited code for {rel} has invalid Python syntax: {exc}"
+                ) from exc
+        updated[rel] = text
+    return updated
 
 
 def _extract_file_blocks(cleaned: str) -> dict[str, str]:
@@ -334,14 +487,83 @@ class SolutionSolver:
             if path not in selected:
                 selected.append(path)
         for mod in repo_map.modules:
-            if not mod.is_test and mod.path not in selected and len(selected) < 6:
+            if not mod.is_test and mod.path not in selected and len(selected) < 4:
                 selected.append(mod.path)
 
+        mod_by_path = {m.path: m for m in repo_map.modules}
+        spec_terms = {
+            w.lower()
+            for w in re.findall(
+                r"[A-Za-z_][A-Za-z0-9_]{2,}",
+                f"{spec.domain_entity} {spec.title} "
+                + " ".join(r.description for r in spec.requirements),
+            )
+        }
+        touched_set = set(spec.files_likely_touched)
         contents: dict[str, str] = {}
         for rel in selected:
             file_path = repo_dir / rel
-            if file_path.is_file():
-                contents[rel] = file_path.read_text(encoding="utf-8")
+            if not file_path.is_file():
+                continue
+            raw_text = file_path.read_text(encoding="utf-8")
+            size_cap = 52000 if rel in touched_set else 18000
+            if len(raw_text) <= size_cap:
+                contents[rel] = raw_text
+                continue
+
+            # For very large files (e.g. src/click/core.py), extract header + matching
+            # classes (including base classes and methods) and module-level functions.
+            lines = raw_text.splitlines()
+            chunks: list[str] = ["# lines 1-90 (module header/imports)\n" + "\n".join(lines[:90])]
+            mod_info = mod_by_path.get(rel)
+            budget = 45000 if rel in touched_set else 15000
+            if mod_info:
+                symbols: list[tuple[int, int, int, str]] = []
+                ent_low = spec.domain_entity.lower()
+                matched_bases: set[str] = set()
+                for cls in mod_info.classes:
+                    cname = cls.name.lower()
+                    if ent_low in cname or any(
+                        ent_low in m.name.lower() for m in cls.methods
+                    ):
+                        matched_bases.update(b.split("[")[0].strip().lower() for b in cls.bases)
+                for cls in mod_info.classes:
+                    cname = cls.name.lower()
+                    method_hit = any(
+                        ent_low in m.name.lower()
+                        or any(t == m.name.lower() for t in spec_terms)
+                        for m in cls.methods
+                    )
+                    if ent_low in cname or cname in matched_bases:
+                        score = 3
+                    elif method_hit:
+                        score = 2
+                    elif any(t in cname for t in spec_terms):
+                        score = 1
+                    else:
+                        score = 0
+                    symbols.append((score, cls.lineno, cls.end_lineno, f"class {cls.name}"))
+                for fn in mod_info.functions:
+                    fname = fn.name.lower()
+                    score = 3 if ent_low in fname else (
+                        1 if any(t in fname for t in spec_terms) else 0
+                    )
+                    symbols.append((score, fn.lineno, fn.end_lineno, f"def {fn.name}"))
+                symbols.sort(key=lambda item: (-item[0], item[1]))
+                for score, lineno, end_lineno, label in symbols:
+                    if budget <= 0:
+                        break
+                    if score == 0 and len(chunks) > 1:
+                        continue
+                    s_idx = max(0, lineno - 1)
+                    e_idx = min(len(lines), end_lineno)
+                    snippet = f"# lines {s_idx + 1}-{e_idx} ({label})\n" + "\n".join(
+                        lines[s_idx:e_idx]
+                    )
+                    snippet = snippet[:budget]
+                    chunks.append(snippet)
+                    budget -= len(snippet)
+            contents[rel] = "\n\n# ... (omitted lines) ...\n\n".join(chunks)
         return contents
 
     def solve(
@@ -377,8 +599,17 @@ class SolutionSolver:
         )
         cleaned = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
 
-        # Primary path for live LLMs: parse === FILE: path === code blocks and diff with difflib
-        updated_files = _extract_file_blocks(cleaned)
+        # Primary path: surgical === EDIT: path === blocks and/or === FILE: path === blocks
+        updated_files: dict[str, str] = {}
+        try:
+            updated_files.update(_extract_edit_blocks(repo_dir, cleaned))
+            file_blocks = _extract_file_blocks(cleaned)
+            for k, v in file_blocks.items():
+                if k not in updated_files:
+                    updated_files[k] = v
+        except PatchApplyError as exc:
+            raise SolutionGenerationError(str(exc)) from exc
+
         if updated_files:
             summary_match = re.search(r"^SUMMARY:\s*(.+)$", cleaned, flags=re.MULTILINE)
             summary = summary_match.group(1).strip() if summary_match else "Reference solution"

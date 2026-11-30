@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_add_range_step_validation\",\n  \"title\": \"Add step validation to IntRange and FloatRange\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"paramtype\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `step` parameter to the `IntRange` and `FloatRange` constructors, defaulting to `None`.\",\n      \"acceptance_criteria\": \"The `step` parameter is accepted in the constructor and stored as an instance attribute.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update the `convert` method in `IntRange` and `FloatRange` to validate that the input value is a valid multiple of the `step` relative to the `min` bound (or 0 if no min is set).\",\n      \"acceptance_criteria\": \"If `step` is set and the input is not a valid multiple, raise a `click.BadParameter` exception with a message: '{value} is not a valid multiple of {step}'.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"IntRange(min=0, step=5) rejects input 7 and accepts 5, 10, 15.\",\n    \"FloatRange(min=0.0, step=0.5) rejects input 0.3 and accepts 0.5, 1.0.\",\n    \"The validation logic correctly handles cases where min is None by treating 0 as the base.\"\n  ],\n  \"files_likely_touched\": [\"src/click/types.py\"],\n  \"constraints\": [\"Must not change the existing signature of `to_info_dict`.\", \"Must raise `click.BadParameter` for validation failures.\"]\n}"
+}

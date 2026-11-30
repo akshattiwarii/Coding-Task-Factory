@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t10_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_010_bad_option_format_validation\",\n  \"title\": \"Add strict option name validation to BadOptionUsage\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"badoptionusage\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a 'strict' boolean parameter to the BadOptionUsage.__init__ method, defaulting to False.\",\n      \"acceptance_criteria\": \"The constructor signature is updated to accept 'strict: bool = False' as the final argument.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"If 'strict' is True, validate that the provided 'option_name' starts with a valid CLI prefix ('-' or '--'). If the validation fails, raise a ValueError with the message 'Invalid option name format: {option_name}'.\",\n      \"acceptance_criteria\": \"BadOptionUsage('invalid', 'msg', strict=True) raises ValueError, while BadOptionUsage('--valid', 'msg', strict=True) proceeds normally.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BadOptionUsage enforces strict option prefix validation when the strict flag is enabled.\",\n    \"Existing usage of BadOptionUsage remains unaffected by default.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/exceptions.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing positional arguments in __init__.\",\n    \"Do not modify existing exception hierarchy or base class behavior.\"\n  ]\n}"
+}

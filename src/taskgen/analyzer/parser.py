@@ -194,6 +194,42 @@ def _resolve_base_commit(repo_root: Path) -> str:
     return f"tree-{hasher.hexdigest()[:12]}"
 
 
+def _resolve_repo_url(repo_root: Path) -> str | None:
+    try:
+        proc = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    except OSError:
+        pass
+    return None
+
+
+def _resolve_license_name(repo_root: Path) -> str | None:
+    pyproject = repo_root / "pyproject.toml"
+    if not pyproject.exists():
+        return None
+    try:
+        import tomllib
+
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        lic = data.get("project", {}).get("license")
+        if isinstance(lic, str) and lic.strip():
+            return lic.strip()
+        if isinstance(lic, dict) and lic.get("text"):
+            return str(lic["text"]).strip()
+    except Exception:
+        pass
+    return None
+
+
 def _infer_domain_entities(modules: list[ModuleInfo]) -> list[str]:
     entities: set[str] = set()
     ignored = {"error", "store", "app", "health"}
@@ -203,7 +239,8 @@ def _infer_domain_entities(modules: list[ModuleInfo]) -> list[str]:
         for cls in mod.classes:
             name = cls.name.lower()
             if (
-                not name.endswith("error")
+                not name.startswith("_")
+                and not name.endswith("error")
                 and not name.endswith("store")
                 and not name.endswith("item")
                 and not name.endswith("repository")
@@ -225,9 +262,15 @@ def analyze_repo(repo_path: Path | str, output_file: Path | None = None) -> Repo
     if not root.is_dir():
         raise FileNotFoundError(f"Repository path does not exist: {root}")
 
+    has_src_layout = (root / "src").is_dir()
     modules: list[ModuleInfo] = []
     for py_file in sorted(root.rglob("*.py")):
         if any(part in SKIP_DIRS for part in py_file.parts):
+            continue
+        rel_parts = py_file.relative_to(root).parts
+        if "tests" in rel_parts and "typing" in rel_parts:
+            continue
+        if has_src_layout and rel_parts and rel_parts[0] in {"examples", "docs", "scripts"}:
             continue
         modules.append(_parse_module(py_file, root))
 
@@ -237,11 +280,17 @@ def analyze_repo(repo_path: Path | str, output_file: Path | None = None) -> Repo
             for fn in mod.functions:
                 if fn.name.startswith("test_"):
                     existing_tests.append(f"{mod.path}::{fn.name}")
+            for cls in mod.classes:
+                for m in cls.methods:
+                    if m.name.startswith("test_"):
+                        existing_tests.append(f"{mod.path}::{cls.name}::{m.name}")
 
     repo_map = RepoMap(
         repo_name=root.name,
         root_path=str(root),
         base_commit=_resolve_base_commit(root),
+        repo_url=_resolve_repo_url(root),
+        license_name=_resolve_license_name(root),
         python_files=len(modules),
         total_loc=sum(m.loc for m in modules),
         dependencies=_parse_dependencies(root),

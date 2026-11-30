@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t12_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_012_bash_completion_version_cache\",\n  \"title\": \"Add class-level caching for Bash version check in shell completion\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"bashcomplete\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Introduce a class-level boolean attribute `_version_checked` in `BashComplete` to track if the expensive Bash version check has already been performed.\",\n      \"acceptance_criteria\": \"The `_version_checked` attribute is initialized to `False` and updated to `True` after the first successful execution of `_check_version`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify `BashComplete.source()` to check the `_version_checked` state before invoking `_check_version()`.\",\n      \"acceptance_criteria\": \"The `subprocess.run` call within `_check_version` is executed exactly once per process lifetime, regardless of how many times `source()` is called.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"The `subprocess.run` call in `_check_version` is executed only once per process lifetime when `source()` is called multiple times.\",\n    \"The `BashComplete.source()` method continues to return the correct shell script string without regressions.\"\n  ],\n  \"files_likely_touched\": [\"src/click/shell_completion.py\"],\n  \"constraints\": [\n    \"Must not change the public signature of `source()`.\",\n    \"Must maintain process-wide state for the cache.\"\n  ]\n}"
+}

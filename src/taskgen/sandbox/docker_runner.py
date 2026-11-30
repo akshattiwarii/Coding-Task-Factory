@@ -65,7 +65,7 @@ def render_task_dockerfile(base_image: str = DEFAULT_DOCKER_IMAGE) -> str:
         "WORKDIR /workspace\n"
         "COPY . /workspace\n"
         "RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi\n"
-        "RUN pip install --no-cache-dir pytest==8.3.5 mutmut==2.5.1\n"
+        "RUN pip install --no-cache-dir pytest==8.3.5 mutmut==2.5.1 flit_core==3.12.0\n"
         'CMD ["pytest", "-v", "--tb=short"]\n'
     )
 
@@ -81,9 +81,11 @@ def _render_base_env_dockerfile(base_image: str, has_requirements: bool) -> str:
         f"FROM {base_image}\n"
         "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 "
         "PYTHONUTF8=1 PYTHONIOENCODING=utf-8\n"
+        "RUN apt-get update && apt-get install -y --no-install-recommends less \\\n"
+        "    && rm -rf /var/lib/apt/lists/*\n"
         "WORKDIR /work\n"
         f"{req_step}"
-        "RUN pip install --no-cache-dir pytest==8.3.5 mutmut==2.5.1\n"
+        "RUN pip install --no-cache-dir pytest==8.3.5 mutmut==2.5.1 flit_core==3.12.0\n"
     )
 
 
@@ -187,7 +189,7 @@ class DockerSandboxRunner(SandboxRunner):
         req_file = workspace_dir / "requirements.txt"
         req_bytes = req_file.read_bytes() if req_file.is_file() else b""
         cache_key = hashlib.sha256(
-            f"{self.base_image}|{req_bytes.decode('utf-8', errors='ignore')}".encode()
+            f"v2|{self.base_image}|{req_bytes.decode('utf-8', errors='ignore')}".encode()
         ).hexdigest()[:12]
 
         if cache_key in self._built_env_images:
@@ -261,8 +263,9 @@ class DockerSandboxRunner(SandboxRunner):
         image_tag = self._ensure_env_image(workspace_dir)
         quoted_targets = " ".join(f'"{t}"' for t in test_targets)
         shell_cmd = (
-            "cp -r /src /tmp/work && cd /tmp/work && PYTHONPATH=/tmp/work "
-            f'pytest -v --tb=short -o "markers=req: requirement coverage marker" {quoted_targets}'
+            "cp -r /src /tmp/work && cd /tmp/work && PYTHONPATH=/tmp/work/src:/tmp/work "
+            'pytest -v --tb=short -o "markers=req: requirement coverage marker" '
+            f'-W "ignore:Unknown pytest.mark:pytest.PytestUnknownMarkWarning" {quoted_targets}'
         )
         cmd = [
             docker_bin,
@@ -331,18 +334,74 @@ class DockerSandboxRunner(SandboxRunner):
 
         paths_arg = ",".join(py_targets)
         runner_arg = (
-            "env PYTHONPATH=/tmp/work pytest -q --tb=no -o markers=req:req "
+            "env PYTHONPATH=/tmp/work/src:/tmp/work pytest -q --tb=no -o markers=req:req "
+            "-W ignore::pytest.PytestUnknownMarkWarning "
             + " ".join(test_targets)
         )
         touched_json = json.dumps({k: sorted(v) for k, v in (touched_lines or {}).items()})
-        # Run mutmut inside an isolated /tmp/work copy inside Linux Docker container
-        # and score mutants on solution-touched lines (fallback to all mutants if 0 matched).
-        py_script = f"""import json, sqlite3, subprocess, sys
+        mutmut_argv_json = json.dumps(
+            [
+                "mutmut",
+                "run",
+                "--paths-to-mutate",
+                paths_arg,
+                "--runner",
+                runner_arg,
+                "--CI",
+                "--simple-output",
+                "--no-progress",
+            ]
+        )
+        # Run mutmut inside /tmp/work via _run_mutmut.py (shimming toml.load -> tomllib for modern
+        # pyproject.toml files that break toml==0.10.2) and pre_mutation to scope to touched lines.
+        py_script = f"""import json, pathlib, sqlite3, subprocess, sys
 touched = json.loads({touched_json!r})
-cmd = ["mutmut", "run", "--paths-to-mutate", {paths_arg!r}, "--runner", {runner_arg!r}, "--CI"]
-p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+if touched:
+    cfg = '''import json
+TOUCHED = json.loads({touched_json!r})
+def pre_mutation(context):
+    fname = str(getattr(context, "filename", "") or "").replace("\\\\\\\\", "/")
+    ln1 = int(getattr(context, "current_line_index", -1)) + 1
+    for k, lines in TOUCHED.items():
+        if fname.endswith(k) and (ln1 in set(lines) or (ln1 - 1) in set(lines)):
+            return
+    context.skip = True
+'''
+    pathlib.Path("mutmut_config.py").write_text(cfg, encoding="utf-8")
+pathlib.Path("_mutmut_argv.json").write_text({mutmut_argv_json!r}, encoding="utf-8")
+runner_code = '''import json, os, sys, tomllib, toml
+def _toml_load(f, *a, **kw):
+    if isinstance(f, (str, os.PathLike)):
+        with open(f, "rb") as fp:
+            return tomllib.load(fp)
+    if isinstance(f, (list, tuple)):
+        merged = {{}}
+        for p in f:
+            merged.update(_toml_load(p))
+        return merged
+    raw = f.read()
+    return tomllib.loads(raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw)
+toml.load = _toml_load
+toml.loads = lambda s, *a, **kw: tomllib.loads(s)
+if __name__ == "__main__":
+    with open("_mutmut_argv.json", "r", encoding="utf-8") as _fp:
+        sys.argv = json.load(_fp)
+    from mutmut.__main__ import climain
+    climain()
+'''
+pathlib.Path("_run_mutmut.py").write_text(runner_code, encoding="utf-8")
+p = subprocess.run(
+    [sys.executable, "_run_mutmut.py"],
+    capture_output=True,
+    text=True,
+    encoding="utf-8",
+    errors="replace",
+)
 print(p.stdout)
 print(p.stderr, file=sys.stderr)
+if not pathlib.Path(".mutmut-cache").exists():
+    print(f"MUTMUT_NO_CACHE rc={{p.returncode}}", file=sys.stderr)
+    sys.exit(1)
 con = sqlite3.connect(".mutmut-cache")
 rows = con.execute(
     "SELECT s.filename, l.line_number, m.status "
@@ -350,14 +409,17 @@ rows = con.execute(
 ).fetchall()
 filtered = [
     r for r in rows
-    if any(r[0].replace("\\\\", "/").endswith(k) and r[1] in set(v) for k, v in touched.items())
+    if any(
+        r[0].replace("\\\\", "/").endswith(k) and ((r[1] + 1) in set(v) or r[1] in set(v))
+        for k, v in touched.items()
+    )
 ]
 use_rows = filtered if filtered else rows
 killed = sum(1 for _, _, st in use_rows if "killed" in str(st).lower())
-survived_rows = [r for r in use_rows if "survived" in str(st).lower()]
+survived_rows = [r for r in use_rows if "survived" in str(r[2]).lower()]
 survived = len(survived_rows)
 timeout = sum(1 for _, _, st in use_rows if "timeout" in str(st).lower())
-surv_locs = sorted(set(str(r[0]).split("/")[-1] + ":" + str(r[1]) for r in survived_rows))[:6]
+surv_locs = sorted(set(str(r[0]).split("/")[-1] + ":" + str(r[1] + 1) for r in survived_rows))[:6]
 print("SURVIVED_LINES:", ",".join(surv_locs))
 print(f"MUTMUT_SUMMARY killed={{killed}} survived={{survived}} timeout={{timeout}}")
 """

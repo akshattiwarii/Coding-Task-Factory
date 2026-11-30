@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t3_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_003_shell_completion_json_output\",\n  \"title\": \"Add JSON output format to shell completion\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"shellcomplete\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Extend the `shell_complete` function in `src/click/shell_completion.py` to accept an optional `format` parameter (defaulting to 'text').\",\n      \"acceptance_criteria\": \"The function signature becomes `shell_complete(cli, ctx_args, prog_name, complete_var, instruction, format='text')`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement a 'json' output mode that serializes the list of `CompletionItem` objects into a JSON array of objects containing 'value', 'type', and 'help' keys.\",\n      \"acceptance_criteria\": \"When `format='json'` is passed, the function returns a JSON-encoded string instead of the shell-specific newline-separated format.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Shell completion can be invoked with a new --format=json flag or equivalent parameter.\",\n    \"The JSON output correctly maps all fields of the `CompletionItem` class.\",\n    \"Existing shell-specific formatting remains the default behavior to ensure backward compatibility.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/shell_completion.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing shell-specific completion scripts.\",\n    \"The JSON output must be a valid, parseable JSON array.\"\n  ]\n}"
+}

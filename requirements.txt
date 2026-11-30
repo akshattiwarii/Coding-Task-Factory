@@ -4,4 +4,5 @@ pydantic==2.10.6
 pytest==8.3.5
 rich==13.9.4
 ruff==0.9.9
+toml==0.10.2
 typer==0.15.2

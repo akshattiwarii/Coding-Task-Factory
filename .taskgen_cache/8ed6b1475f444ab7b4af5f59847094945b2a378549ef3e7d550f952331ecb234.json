@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_choice_disallow_empty\",\n  \"title\": \"Add disallow_empty validation to Choice parameter type\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"paramtype\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `disallow_empty` boolean parameter to the `Choice.__init__` method, defaulting to `False`.\",\n      \"acceptance_criteria\": \"The `Choice` constructor accepts the new `disallow_empty` keyword argument without affecting existing functionality.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update `Choice.convert` to check if `disallow_empty` is `True` and the input value is an empty string; if so, raise a `BadParameter` exception.\",\n      \"acceptance_criteria\": \"When `disallow_empty=True` is set, passing an empty string to the command line argument results in a `BadParameter` error instead of failing the choice lookup.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Choice type raises BadParameter when disallow_empty=True and input is an empty string.\",\n    \"Existing Choice behavior remains unchanged when disallow_empty=False.\"\n  ],\n  \"files_likely_touched\": [\"src/click/types.py\"],\n  \"constraints\": [\n    \"Must not break existing Choice behavior or normalization logic.\",\n    \"Must use the standard `BadParameter` exception for validation failure.\"\n  ]\n}"
+}

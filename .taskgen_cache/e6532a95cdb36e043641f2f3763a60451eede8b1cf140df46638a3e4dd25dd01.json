@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t7_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_007_abort_hook\",\n  \"title\": \"Add customizable abort callback to Context\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"abort\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an `on_abort` parameter to the `Context.__init__` method, which accepts an optional callable that takes no arguments.\",\n      \"acceptance_criteria\": \"The `Context` object successfully stores the `on_abort` callable as an instance attribute.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify the `Context.abort()` method to check for the presence of the `on_abort` callback. If present, execute it before raising the `Abort` exception; otherwise, maintain the existing `_echo_aborted()` behavior.\",\n      \"acceptance_criteria\": \"Calling `ctx.abort()` triggers the custom callback if defined, and the default 'Aborted!' message is printed only if no callback is provided.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Custom abort logic is executed when `ctx.abort()` is called if `on_abort` is provided.\",\n    \"Default behavior is preserved when no `on_abort` is provided.\",\n    \"The `Abort` exception is still raised after the callback execution.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing `abort()` calls that do not provide a callback.\",\n    \"The `on_abort` callback must be executed before the `Abort` exception is raised.\"\n  ]\n}"
+}

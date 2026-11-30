@@ -270,3 +270,13 @@ def test_docker_runner_uses_utf8_decoding_and_container_env(tmp_path: Path, monk
     assert call["env"]["PYTHONIOENCODING"] == "utf-8"
     assert "PYTHONUTF8=1" in call["cmd"]
     assert "PYTHONIOENCODING=utf-8" in call["cmd"]
+
+    import base64
+    import re
+
+    m = re.search(r"base64\.b64decode\('([^']+)'\)", call["cmd"][-1])
+    assert m is not None
+    inner_script = base64.b64decode(m.group(1)).decode("utf-8")
+    assert "_run_mutmut.py" in inner_script
+    assert "tomllib.load" in inner_script
+    assert "MUTMUT_NO_CACHE" in inner_script

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_clirunner_output_limit\",\n  \"title\": \"Add max_output_bytes limit to CliRunner.invoke\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"clirunner\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an optional `max_output_bytes` integer parameter to the `CliRunner.invoke` method signature.\",\n      \"acceptance_criteria\": \"The `invoke` method accepts `max_output_bytes` as a keyword argument, defaulting to `None`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"If `max_output_bytes` is set, truncate the captured `stdout_bytes`, `stderr_bytes`, and `output_bytes` in the returned `Result` object to the specified length.\",\n      \"acceptance_criteria\": \"When `max_output_bytes` is provided, the resulting `Result` object's byte attributes do not exceed the specified length, preventing excessive memory usage for commands producing massive output.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"CliRunner.invoke supports a new `max_output_bytes` parameter.\",\n    \"Result objects correctly truncate output bytes when the limit is reached.\",\n    \"Existing tests pass without modification when `max_output_bytes` is not provided.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility by defaulting `max_output_bytes` to `None`.\",\n    \"Truncation must be applied to all three byte streams (stdout, stderr, output) in the Result object.\"\n  ]\n}"
+}

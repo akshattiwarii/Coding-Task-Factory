@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t6_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_006_helpformatter_strict_width\",\n  \"title\": \"Add strict width validation to HelpFormatter\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"helpformatter\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `strict_width` boolean parameter to `HelpFormatter.__init__`. When enabled, `write_text` must raise a `ValueError` if any individual word in the provided text exceeds the configured `width`.\",\n      \"acceptance_criteria\": \"Calling `write_text` with a word longer than `width` while `strict_width=True` raises a `ValueError` with a descriptive message.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"When `strict_width` is enabled, `write_dl` must raise a `ValueError` if any term in the first column exceeds the `col_max` limit.\",\n      \"acceptance_criteria\": \"Calling `write_dl` with a term longer than `col_max` while `strict_width=True` raises a `ValueError`.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"HelpFormatter correctly identifies and rejects content that cannot be wrapped within the specified width constraints when strict mode is active.\",\n    \"Existing functionality remains unchanged when `strict_width` is False (default).\"\n  ],\n  \"files_likely_touched\": [\"src/click/formatting.py\"],\n  \"constraints\": [\"Must not modify existing `to_info_dict` or legacy introspection methods.\", \"Must use standard Python exceptions like `ValueError`.\"]\n}"
+}

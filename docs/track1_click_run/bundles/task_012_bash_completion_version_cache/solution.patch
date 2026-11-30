@@ -1,0 +1,24 @@
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -390,6 +390,7 @@
+ 
+     name: t.ClassVar[str] = "bash"
+     source_template: t.ClassVar[str] = _SOURCE_BASH
++    _version_checked: t.ClassVar[bool] = False
+ 
+     @staticmethod
+     def _check_version() -> None:
+@@ -424,8 +425,12 @@
+                 err=True,
+             )
+ 
++        BashComplete._version_checked = True
++
+     def source(self) -> str:
+-        self._check_version()
++        if not self._version_checked:
++            self._check_version()
++
+         return super().source()
+ 
+     def get_completion_args(self) -> tuple[list[str], str]:

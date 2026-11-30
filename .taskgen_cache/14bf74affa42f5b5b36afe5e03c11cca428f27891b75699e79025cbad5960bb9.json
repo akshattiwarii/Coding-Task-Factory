@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t8_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_008_argument_metavar_caching\",\n  \"title\": \"Add metavar caching to Argument for performance\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"argument\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `cache_metavar: bool = False` parameter to the `Argument.__init__` method.\",\n      \"acceptance_criteria\": \"The `Argument` instance correctly stores the `cache_metavar` state.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement a memoization mechanism in `Argument.make_metavar` that uses the `Context` object as a key to cache the computed metavar string when `cache_metavar` is enabled.\",\n      \"acceptance_criteria\": \"Subsequent calls to `make_metavar` with the same `Context` instance return the cached string without re-executing the formatting logic, verified by a performance benchmark.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Help generation for command trees with a high number of arguments shows measurable reduction in execution time.\",\n    \"The caching mechanism does not interfere with dynamic metavar updates if `cache_metavar` is set to False.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must not alter the existing `to_info_dict` schema.\",\n    \"Must handle `Context` objects safely, ensuring no memory leaks occur if the context is destroyed.\"\n  ]\n}"
+}

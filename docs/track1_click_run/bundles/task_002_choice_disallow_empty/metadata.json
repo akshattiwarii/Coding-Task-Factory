@@ -1,0 +1,40 @@
+{
+  "task_id": "task_002_choice_disallow_empty",
+  "title": "Add disallow_empty validation to Choice parameter type",
+  "task_type": "add_validation",
+  "domain_entity": "paramtype",
+  "difficulty": "medium",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "mutation_score": 0.75,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": null,
+  "harbor_nop_reward": null,
+  "harbor_oracle_reward": null,
+  "harbor_task_dir": null,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Add a `disallow_empty` boolean parameter to the `Choice.__init__` method, defaulting to `False`.",
+      "test_ids": [
+        "test_choice_disallow_empty_init"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Update `Choice.convert` to check if `disallow_empty` is `True` and the input value is an empty string; if so, raise a `BadParameter` exception.",
+      "test_ids": [
+        "test_choice_disallow_empty_false_behavior",
+        "test_choice_disallow_empty_false_with_empty_in_choices",
+        "test_choice_disallow_empty_validation",
+        "test_choice_disallow_empty_with_empty_in_choices"
+      ],
+      "covered": true
+    }
+  ]
+}

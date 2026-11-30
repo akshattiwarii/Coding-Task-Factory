@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_007_custom_abort_message_a3",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Add custom message support to `Context.abort` and `Abort` exception.\n\n=== EDIT: src/click/exceptions.py ===\n<<< SEARCH\nclass Abort(RuntimeError):\n    \"\"\"An internal signalling exception that signals Click to abort.\"\"\"\n=== REPLACE\nclass Abort(RuntimeError):\n    \"\"\"An internal signalling exception that signals Click to abort.\"\"\"\n\n    def __init__(self, message: str | None = None) -> None:\n        self.message = message\n        super().__init__(message)\n>>> END\n\n=== EDIT: src/click/core.py ===\n<<< SEARCH\n    def abort(self) -> t.NoReturn:\n        \"\"\"Aborts the script.\"\"\"\n        raise Abort()\n=== REPLACE\n    def abort(self, message: str | None = None) -> t.NoReturn:\n        \"\"\"Aborts the script.\"\"\"\n        raise Abort(message)\n>>> END\n\n=== EDIT: src/click/core.py ===\n<<< SEARCH\ndef _echo_aborted() -> None:\n    echo(_(\"Aborted!\"), err=True)\n=== REPLACE\ndef _echo_aborted(exc: Abort) -> None:\n    if exc.message is not None:\n        echo(exc.message, err=True)\n    else:\n        echo(_(\"Aborted!\"), err=True)\n>>> END"
+}

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t9_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_009_bad_argument_suggestion\",\n  \"title\": \"Add suggestion support to BadArgumentUsage\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"badargumentusage\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Update BadArgumentUsage.__init__ to accept optional 'argument_name' (str) and 'possibilities' (cabc.Iterable[str]) parameters.\",\n      \"acceptance_criteria\": \"BadArgumentUsage can be instantiated with new parameters without breaking existing positional or keyword argument usage.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement format_message in BadArgumentUsage to calculate and append a 'Did you mean...?' suggestion if 'possibilities' are provided, using difflib.get_close_matches.\",\n      \"acceptance_criteria\": \"When BadArgumentUsage is raised with a list of possibilities, the formatted error message includes a suggestion line matching the style of NoSuchOption.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BadArgumentUsage displays a 'Did you mean...?' suggestion when provided with invalid argument values that match known valid ones.\",\n    \"Existing code raising BadArgumentUsage(message) continues to function without modification.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/exceptions.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing BadArgumentUsage(message) calls.\",\n    \"Must not alter the existing UsageError or ClickException base class signatures.\"\n  ]\n}"
+}

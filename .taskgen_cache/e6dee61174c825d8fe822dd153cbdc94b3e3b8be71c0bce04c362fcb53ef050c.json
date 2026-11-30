@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_clirunner_env_caching\",\n  \"title\": \"Add environment caching to CliRunner\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"clirunner\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `cache_env: bool = False` parameter to the `CliRunner.__init__` method.\",\n      \"acceptance_criteria\": \"The `CliRunner` instance correctly stores the `cache_env` state.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement memoization in `CliRunner.make_env` for the `overrides` argument when `cache_env` is True.\",\n      \"acceptance_criteria\": \"When `cache_env` is True, calling `make_env` multiple times with the same `overrides` dictionary returns the same cached dictionary object.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"CliRunner.make_env returns identical object references for repeated calls with the same input dictionary when caching is enabled.\",\n    \"The default behavior remains unchanged (no caching) when `cache_env` is False.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility with existing `CliRunner` usage.\",\n    \"The cache must be cleared or handled appropriately if the base `self.env` is modified, or simply scoped to the `overrides` parameter.\"\n  ]\n}"
+}

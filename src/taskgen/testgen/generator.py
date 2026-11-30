@@ -52,6 +52,43 @@ Rules:
    exercise all branches of each requirement.
 """
 
+LIBRARY_SYSTEM_PROMPT = """You are a senior QA engineer writing pytest tests from a task spec.
+You must NOT assume internal private helpers that are not part of the public API or spec.
+Return ONLY valid Python pytest code (no markdown explanation outside code).
+
+Example format:
+```python
+import pytest
+import click
+from click.testing import CliRunner
+
+@pytest.mark.req("R1")
+def test_feature_behavior():
+    runner = CliRunner()
+    @click.command()
+    def cli():
+        click.echo("ok")
+    result = runner.invoke(cli, [])
+    assert result.exit_code == 0
+    assert "ok" in result.output
+```
+
+Rules:
+1. ALWAYS import `pytest` and decorate EVERY `def test_...` function with `@pytest.mark.req("R1")`
+   (or the relevant requirement ID such as R1, R2).
+2. Cover EVERY requirement ID listed in the spec.
+3. Test ONLY public APIs, CLI invocation (`CliRunner`), exit codes, substrings/flags, or standard
+   exceptions specified in the TaskSpec; do NOT assert private helper internals.
+4. Emit ZERO unhandled Python warnings during test runs (the repo treats warnings as errors).
+5. Include happy-path AND invalid/boundary checks so tests kill mutants on the new feature.
+6. Every test function MUST exercise the new parameter, method, or behavior so it FAILS on base.
+   Also note `capsys.readouterr()` returns `(out, err)` strings (never call `.getvalue()` on it);
+   use `CliRunner()` or `io.StringIO()` when a buffer is needed.
+7. With `CliRunner().invoke(cmd, args)`, `result.return_value` is `None` and exceptions become
+   `SystemExit` unless `standalone_mode=False` is passed explicitly. Use ONLY parameter names
+   explicitly stated in `TaskSpec`.
+"""
+
 
 class TestGenerationError(RuntimeError):
     """Raised when generated tests fail syntax or requirement-marker checks."""
@@ -105,26 +142,92 @@ class TestGenerator:
         self.max_syntax_retries = max_syntax_retries
 
     @staticmethod
-    def _public_api_summary(repo_map: RepoMap) -> str:
+    def _public_api_summary(repo_map: RepoMap, spec: TaskSpec | None = None) -> str:
         """Summarize ONLY base repo public APIs & existing tests (never solution code)."""
         summary = []
         base_test_sample = ""
         base_source_snippets: dict[str, str] = {}
-        char_budget = 16000
+        char_budget = 56000
         non_test_mods = [m for m in repo_map.modules if not m.is_test]
-        per_file_cap = max(2500, char_budget // max(1, len(non_test_mods)))
+        touched_set = set(spec.files_likely_touched) if spec else set()
+        entity_low = spec.domain_entity.lower() if spec else ""
+
+        def _mod_rank(m):
+            touched_hit = 0 if m.path in touched_set else 1
+            entity_hit = (
+                0
+                if (
+                    entity_low
+                    and (
+                        entity_low in m.path.lower()
+                        or any(entity_low in c.name.lower() for c in m.classes)
+                        or any(
+                            entity_low in mt.name.lower()
+                            for c in m.classes
+                            for mt in c.methods
+                        )
+                        or any(entity_low in fn.name.lower() for fn in m.functions)
+                    )
+                )
+                else 1
+            )
+            stem = Path(m.path).stem
+            private_flag = 1 if stem.startswith("_") and stem != "__init__" else 0
+            return (touched_hit, entity_hit, private_flag, m.path)
+
+        ordered_non_test = sorted(non_test_mods, key=_mod_rank)
+        per_file_cap = max(2200, char_budget // max(1, min(8, len(ordered_non_test))))
         root = Path(repo_map.root_path)
-        for mod in repo_map.modules:
-            if mod.is_test:
-                if not base_test_sample:
-                    test_file = root / mod.path
-                    if test_file.is_file():
-                        lines = test_file.read_text(encoding="utf-8").splitlines()[:80]
-                        base_test_sample = "\n".join(lines)
-                continue
+
+        test_mods = [m for m in repo_map.modules if m.is_test]
+        if entity_low:
+            test_mods = sorted(
+                test_mods,
+                key=lambda tm: (0 if entity_low in tm.path.lower() else 1, tm.path),
+            )
+        for tm in test_mods:
+            test_file = root / tm.path
+            if test_file.is_file():
+                lines = test_file.read_text(encoding="utf-8").splitlines()[:80]
+                if any("def test_" in ln for ln in lines):
+                    base_test_sample = f"# {tm.path}\n" + "\n".join(lines)
+                    break
+
+        for mod_idx, mod in enumerate(ordered_non_test):
             mod_file = root / mod.path
             if mod_file.is_file() and char_budget > 0:
-                txt = mod_file.read_text(encoding="utf-8")[: min(per_file_cap, char_budget)]
+                raw_text = mod_file.read_text(encoding="utf-8")
+                lines = raw_text.splitlines()
+                matching_cls = [
+                    c
+                    for c in mod.classes
+                    if entity_low
+                    and (
+                        entity_low in c.name.lower()
+                        or any(entity_low in mt.name.lower() for mt in c.methods)
+                    )
+                ]
+                matching_fns = [
+                    f for f in mod.functions if entity_low and entity_low in f.name.lower()
+                ]
+                is_primary = mod_idx == 0 or mod.path in touched_set or (
+                    entity_low
+                    and (entity_low in mod.path.lower() or bool(matching_cls) or bool(matching_fns))
+                )
+                if is_primary and len(raw_text) <= 52000 and len(lines) <= 1500:
+                    txt = raw_text[:char_budget]
+                elif len(lines) > 300 and (matching_cls or matching_fns):
+                    target_sym = matching_cls[0] if matching_cls else matching_fns[0]
+                    s_idx = max(0, target_sym.lineno - 1)
+                    e_idx = min(len(lines), target_sym.end_lineno)
+                    txt = f"# lines {s_idx + 1}-{e_idx} of {mod.path}\n" + "\n".join(
+                        lines[s_idx:e_idx]
+                    )
+                    slice_cap = 28000 if is_primary else per_file_cap * 2
+                    txt = txt[: min(slice_cap, char_budget)]
+                else:
+                    file_cap = min(14000 if is_primary else per_file_cap, char_budget)
+                    txt = raw_text[:file_cap]
                 base_source_snippets[mod.path] = txt
                 char_budget -= len(txt)
             summary.append(
@@ -139,17 +242,18 @@ class TestGenerator:
                         {"name": f.name, "args": f.args}
                         for f in mod.functions
                         if not f.name.startswith("_")
-                    ],
+                    ][:80],
                     "classes": [
                         {
                             "name": c.name,
                             "methods": [
                                 {"name": m.name, "args": m.args}
                                 for m in c.methods
-                                if not m.name.startswith("_")
-                            ],
+                                if not m.name.startswith("_") or m.name == "__init__"
+                            ][:80],
                         }
                         for c in mod.classes
+                        if not c.name.startswith("_")
                     ],
                 }
             )
@@ -169,25 +273,42 @@ class TestGenerator:
         repo_map: RepoMap,
         *,
         error_feedback: str | None = None,
+        previous_code: str | None = None,
         attempt: int = 1,
     ) -> GeneratedTestSuite:
         """Generate a pytest suite from spec + repo_map interface summary ONLY."""
         req_ids = [r.id for r in spec.requirements]
+        has_routes = any(not m.is_test and m.routes for m in repo_map.modules)
+        sys_prompt = SYSTEM_PROMPT if has_routes else LIBRARY_SYSTEM_PROMPT
+        guidance_tail = (
+            "Write a standalone pytest file inserting the repo root on sys.path "
+            "(via `Path(__file__).resolve().parents[1]`) if importing app modules.\n"
+            "IMPORTANT: Prefer testing via Flask `client` HTTP routes specified in the task, "
+            "assert individual JSON fields (`data['k'] == v`, NOT `data == {...}`), and "
+            "only import exact symbol names from the exact modules listed in `modules` above."
+            if has_routes
+            else "Write a standalone pytest file using public imports (e.g. `import click`, "
+            "`from click.testing import CliRunner`). Prefer public API calls and "
+            "`CliRunner().invoke`, and only reference public options, parameters, and types."
+        )
+        prev_section = (
+            f"\nPrevious test code (fix the broken assertions/calls shown below):\n"
+            f"```python\n{previous_code[:5000]}\n```\n"
+            if previous_code and error_feedback
+            else ""
+        )
         feedback = (
             f"\n\nPrevious test suite failed with:\n{error_feedback}\n"
+            f"{prev_section}"
             "Fix the tests while strictly following the specification."
             if error_feedback
             else ""
         )
         base_prompt = (
             f"Task specification:\n{spec.model_dump_json(indent=2)}\n\n"
-            f"Public repository interface:\n{self._public_api_summary(repo_map)}\n\n"
+            f"Public repository interface:\n{self._public_api_summary(repo_map, spec=spec)}\n\n"
             f"Required requirement IDs to cover: {req_ids}\n"
-            "Write a standalone pytest file inserting the repo root on sys.path "
-            "(via `Path(__file__).resolve().parents[1]`) if importing app modules.\n"
-            "IMPORTANT: Prefer testing via Flask `client` HTTP routes specified in the task, "
-            "assert individual JSON fields (`data['k'] == v`, NOT `data == {...}`), and "
-            "only import exact symbol names from the exact modules listed in `modules` above."
+            f"{guidance_tail}"
             f"{feedback}"
         )
 
@@ -195,7 +316,7 @@ class TestGenerator:
         prompt = base_prompt
         for sub_attempt in range(1, self.max_syntax_retries + 1):
             raw = self.llm.complete(
-                SYSTEM_PROMPT,
+                sys_prompt,
                 prompt,
                 tag=f"testgen_{spec.id}_a{attempt}_s{sub_attempt}",
             )

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_choice_disallowed\",\n  \"title\": \"Add disallowed parameter to Choice type\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"choice\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `disallowed` parameter to the `Choice.__init__` method, accepting a sequence of strings that are explicitly forbidden.\",\n      \"acceptance_criteria\": \"The `Choice` constructor accepts `disallowed` as an optional argument, defaulting to `None`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update `Choice.convert` to check if the normalized input value exists in the `disallowed` list before returning it.\",\n      \"acceptance_criteria\": \"If the input value is found in `disallowed`, raise a `click.BadParameter` exception with a message stating the value is explicitly forbidden.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can define a `Choice` parameter that allows a broad set of values but explicitly blocks specific ones.\",\n    \"The `BadParameter` exception raised for disallowed values provides a clear, user-friendly error message.\",\n    \"Existing `Choice` functionality remains unchanged when `disallowed` is not provided.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/types.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility by defaulting `disallowed` to `None`.\",\n    \"Do not modify the existing `to_info_dict` method or schema.\"\n  ]\n}"
+}

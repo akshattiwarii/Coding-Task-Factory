@@ -235,6 +235,7 @@ class TaskValidator:
                     existing_files,
                     run_index=0,
                     phase="existing",
+                    timeout_seconds=120,
                 )
                 if existing_run.exit_code != 0:
                     return ValidationResult(
@@ -256,7 +257,7 @@ class TaskValidator:
             mutation_res: MutationResult | None = None
             if run_mutation:
                 touched_lines = extract_touched_lines_by_file(solution.diff)
-                test_targets = [rel_test_path.as_posix(), *existing_files]
+                test_targets = [rel_test_path.as_posix()]
                 try:
                     mutation_res = self.sandbox.run_mutation_testing(
                         sol_dir,
@@ -387,14 +388,23 @@ class TaskValidator:
                     need_tests = True
                 elif reason == RejectionReason.TESTS_FAILED_WITH_SOLUTION:
                     detail_txt = last_result.rejection_detail or ""
-                    # Only blame testgen for collection errors originating inside tests/test_*.py
+                    # Blame testgen for collection or fixture errors inside test files.
                     test_collect_err = (
-                        "ERROR collecting tests/" in detail_txt
+                        ("ERROR collecting tests/" in detail_txt or "fixture '" in detail_txt)
                         and "app.py:" not in detail_txt
                         and "routes.py:" not in detail_txt
                         and "store.py:" not in detail_txt
                     )
-                    if test_collect_err:
+                    test_harness_err = "tests/test_task_" in detail_txt and any(
+                        tok in detail_txt
+                        for tok in (
+                            "object has no attribute 'getvalue'",
+                            "result.return_value",
+                            "result.exception",
+                            "standalone_mode",
+                        )
+                    )
+                    if test_collect_err or test_harness_err:
                         need_tests = True
                     else:
                         need_solver = True
@@ -435,6 +445,7 @@ class TaskValidator:
                         spec,
                         repo_map,
                         error_feedback=error_feedback,
+                        previous_code=last_tests.code if last_tests is not None else None,
                         attempt=attempt,
                     )
                     last_tests = test_suite

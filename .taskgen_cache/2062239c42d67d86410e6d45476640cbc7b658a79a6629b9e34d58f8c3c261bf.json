@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "solver_task_001_context_param_source_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "SUMMARY: Add `get_parameter_source` method to `Context` class to allow inspection of parameter sources.\n\n=== EDIT: src/click/core.py ===\n<<< SEARCH\n    def get_usage(self) -> str:\n        \"\"\"Helper method to get formatted usage string for the current\n        context and command.\n        \"\"\"\n        return self.command.get_usage(self)\n\n    def get_help(self) -> str:\n        \"\"\"Helper method to get formatted help page for the current\n        context and command.\n        \"\"\"\n        return self.command.get_help(self)\n=== REPLACE\n    def get_parameter_source(self, name: str) -> ParameterSource | None:\n        \"\"\"Returns the source of a parameter.\n\n        :param name: The name of the parameter to check.\n        :return: The source of the parameter, or None if it's not set.\n\n        .. versionadded:: 8.2\n        \"\"\"\n        return self._parameter_source.get(name)\n\n    def get_usage(self) -> str:\n        \"\"\"Helper method to get formatted usage string for the current\n        context and command.\n        \"\"\"\n        return self.command.get_usage(self)\n\n    def get_help(self) -> str:\n        \"\"\"Helper method to get formatted help page for the current\n        context and command.\n        \"\"\"\n        return self.command.get_help(self)\n>>> END"
+}

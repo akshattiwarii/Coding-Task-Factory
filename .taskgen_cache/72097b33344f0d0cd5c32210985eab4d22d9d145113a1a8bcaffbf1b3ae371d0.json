@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_context_meta_accessors\",\n  \"title\": \"Add fluent meta accessors to Context\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"context\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `get_meta(key, default=None)` method to the `Context` class that retrieves a value from the `_meta` dictionary.\",\n      \"acceptance_criteria\": \"Calling `ctx.get_meta('key')` returns the value if present, otherwise returns the provided default.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Add a `set_meta(key, value)` method to the `Context` class that sets a value in the `_meta` dictionary and returns the `Context` instance itself.\",\n      \"acceptance_criteria\": \"Calling `ctx.set_meta('key', 'val')` updates the internal state and allows method chaining (e.g., `ctx.set_meta('a', 1).set_meta('b', 2)`).\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"The `Context` class provides a fluent API for managing metadata.\",\n    \"Existing `_meta` dictionary access remains functional for backward compatibility.\",\n    \"New methods are documented with type hints matching the existing `Context` implementation.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing `Context.meta` dictionary access.\",\n    \"Must not change the internal storage structure of `_meta`.\"\n  ]\n}"
+}

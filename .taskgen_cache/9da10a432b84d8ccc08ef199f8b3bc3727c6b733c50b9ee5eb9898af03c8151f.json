@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_choice_strict_mode\",\n  \"title\": \"Add strict mode to Choice parameter type\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"choice\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `strict: bool = False` parameter to the `click.Choice.__init__` method.\",\n      \"acceptance_criteria\": \"The `Choice` constructor accepts the new `strict` keyword argument without breaking existing signatures.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify `click.Choice.convert` to disable prefix matching when `strict` is `True`.\",\n      \"acceptance_criteria\": \"When `strict=True`, the `convert` method must raise a `click.BadParameter` exception if the input is a partial match but not an exact match, instead of returning the partial match.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can enforce exact matching for choices, preventing ambiguous prefix-based selection when `strict=True`.\",\n    \"Existing behavior is preserved when `strict` is `False` (default).\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/types.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backward compatibility with existing `Choice` usage.\",\n    \"Must use `click.BadParameter` for validation errors.\"\n  ]\n}"
+}

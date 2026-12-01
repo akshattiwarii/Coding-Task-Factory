@@ -1,0 +1,59 @@
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -391,10 +391,21 @@
+     name: t.ClassVar[str] = "bash"
+     source_template: t.ClassVar[str] = _SOURCE_BASH
+ 
+-    @staticmethod
+-    def _check_version() -> None:
++    def __init__(
++        self,
++        cli: Command,
++        ctx_args: cabc.MutableMapping[str, t.Any],
++        prog_name: str,
++        complete_var: str,
++        strict: bool = False,
++    ) -> None:
++        super().__init__(cli, ctx_args, prog_name, complete_var)
++        self.strict = strict
++
++    def _check_version(self) -> None:
+         import shutil
+         import subprocess
++        from .exceptions import ClickException
+ 
+         bash_exe = shutil.which("bash")
+ 
+@@ -407,22 +418,21 @@
+             )
+             match = re.search(r"^(\d+)\.(\d+)\.\d+", output.stdout.decode())
+ 
++        msg = None
++
+         if match is not None:
+             major, minor = match.groups()
+ 
+             if major < "4" or major == "4" and minor < "4":
+-                echo(
+-                    _(
+-                        "Shell completion is not supported for Bash"
+-                        " versions older than 4.4."
+-                    ),
+-                    err=True,
+-                )
++                msg = _("Shell completion is not supported for Bash versions older than 4.4.")
+         else:
+-            echo(
+-                _("Couldn't detect Bash version, shell completion is not supported."),
+-                err=True,
+-            )
++            msg = _("Couldn't detect Bash version, shell completion is not supported.")
++
++        if msg:
++            if self.strict:
++                raise ClickException(msg)
++
++            echo(msg, err=True)
+ 
+     def source(self) -> str:
+         self._check_version()

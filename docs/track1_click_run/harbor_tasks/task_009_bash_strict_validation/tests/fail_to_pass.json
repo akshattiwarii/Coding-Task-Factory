@@ -1,0 +1,7 @@
+[
+  "tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_no_bash_found_strict",
+  "tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_non_strict_unsupported_version_warns",
+  "tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_strict_parameter",
+  "tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_strict_unsupported_version_raises",
+  "tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_supported_version_no_error"
+]

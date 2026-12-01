@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t7_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_007_command_max_args\",\n  \"title\": \"Add max_args limit to Command\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"command\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add an optional 'max_args' integer parameter to the 'Command.__init__' method to restrict the number of positional arguments accepted.\",\n      \"acceptance_criteria\": \"The 'Command' object correctly stores the 'max_args' value.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update 'Command.parse_args' to raise a 'UsageError' if the number of remaining positional arguments exceeds the 'max_args' limit after option parsing.\",\n      \"acceptance_criteria\": \"Invoking a command with more positional arguments than 'max_args' results in a 'UsageError' with a descriptive message, preventing further execution.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Command objects can be initialized with a 'max_args' limit.\",\n    \"Commands enforce the argument count limit during the parsing phase.\",\n    \"Exceeding the limit triggers a 'UsageError' instead of processing the extra arguments.\"\n  ],\n  \"files_likely_touched\": [\"src/click/core.py\"],\n  \"constraints\": [\n    \"Must not modify existing 'to_info_dict' or internal introspection structures.\",\n    \"Must maintain backwards compatibility for commands where 'max_args' is not set (defaulting to None/unlimited).\"\n  ]\n}"
+}

@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t4_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_004_clirunner_max_output\",\n  \"title\": \"Add max_output limit to CliRunner.invoke\",\n  \"task_type\": \"performance_fix\",\n  \"domain_entity\": \"clirunner\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `max_output` integer parameter to `CliRunner.invoke` that limits the total number of bytes captured in the `Result` object.\",\n      \"acceptance_criteria\": \"When `max_output` is set, the `Result.output_bytes` must not exceed the specified limit.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"If the output limit is reached, append a standard truncation notice string (e.g., b'\\\\n... [output truncated]') to the captured output.\",\n      \"acceptance_criteria\": \"The `Result.output` property must reflect the truncated content and the truncation notice.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"CliRunner.invoke accepts a new `max_output` parameter.\",\n    \"Memory usage is bounded when processing commands with massive output.\",\n    \"The `Result` object correctly reports truncated output without crashing.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must not modify existing internal `to_info_dict` methods.\",\n    \"Must maintain backwards compatibility for existing `invoke` calls without the new parameter.\"\n  ]\n}"
+}

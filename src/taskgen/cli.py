@@ -251,6 +251,7 @@ def run(
     accepted_meta: list[TaskMetadata] = []
     rejections_list: list[RejectionRecord] = []
     avoid_titles: list[str] = []
+    avoid_patterns: list[str] = []
     attempted_count = 0
 
     summary_table = Table(
@@ -271,6 +272,11 @@ def run(
         t_type, entity, difficulty, _ = variation.plan_slot(idx, repo_map)
         if config.phase == 1:
             t_type = TaskType.ADD_FEATURE
+        if variation.is_entity_saturated(entity, repo_map):
+            console.print(
+                f"[{idx}/{target_count}] Skipping saturated module/entity: {entity}"
+            )
+            continue
         try:
             spec = proposer.propose(
                 repo_map,
@@ -281,6 +287,7 @@ def run(
                 avoid_titles=avoid_titles,
                 exclude_bug_fixes=exclude_bug_fixes,
                 upstream_features=upstream_features or None,
+                avoid_patterns=avoid_patterns or None,
             )
         except (SpecGenerationError, LLMError) as exc:
             rec = RejectionRecord(
@@ -340,6 +347,11 @@ def run(
                 f"[{idx}/{target_count}] {spec.id} ({spec.task_type.value}/{spec.domain_entity}) "
                 f"-> REJECTED ({reason_enum.value}) | {novelty.detail}"
             )
+            if (
+                reason_enum == RejectionReason.NON_FEATURE_TASK
+                and "private _* attributes or internal memoization/caching" not in avoid_patterns
+            ):
+                avoid_patterns.append("private _* attributes or internal memoization/caching")
             continue
 
         if config.phase == 1:
@@ -367,7 +379,7 @@ def run(
 
         final_accepted = result.accepted
         if final_accepted and solution is not None and config.phase >= 3:
-            dedupe = variation.check_duplicate(spec, solution)
+            dedupe = variation.check_duplicate(spec, solution, repo_map=repo_map)
             if dedupe.is_duplicate:
                 final_accepted = False
                 result = result.model_copy(
@@ -473,6 +485,11 @@ def run(
 
         if final_accepted and solution is not None and test_suite is not None:
             variation.register_accepted(spec, solution)
+            for mod_file in solution.files_modified:
+                if not mod_file.endswith("core.py"):
+                    note = f"features already covering module {mod_file} ({spec.domain_entity})"
+                    if note not in avoid_patterns:
+                        avoid_patterns.append(note)
             solve_rate: float | None = None
             if config.phase >= 4 and calibrate:
                 solve_rate = calibrator.calibrate(

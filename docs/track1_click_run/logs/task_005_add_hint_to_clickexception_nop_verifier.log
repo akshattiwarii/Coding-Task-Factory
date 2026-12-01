@@ -33,44 +33,45 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.67s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.58s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
 cachedir: .pytest_cache
 rootdir: /tests
-collecting ... collected 5 items
+collecting ... collected 7 items
 
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_attribute FAILED [ 20%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_displays_hint FAILED [ 40%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_no_hint_behavior PASSED [ 60%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_backwards_compatibility FAILED [ 80%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_color_consistency FAILED [100%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_init FAILED [ 14%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_no_hint_init PASSED [ 28%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_with_hint FAILED [ 42%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_without_hint PASSED [ 57%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_subclass_compatibility PASSED [ 71%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_positional_message FAILED [ 85%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_direct FAILED [100%]
 
 =================================== FAILURES ===================================
-_____________________ test_click_exception_hint_attribute ______________________
-/tests/test_feature_task_005_add_hint_to_clickexception.py:10: in test_click_exception_hint_attribute
-    exc = ClickException("error message", hint="try this")
+________________________ test_click_exception_hint_init ________________________
+/tests/test_feature_task_005_add_hint_to_clickexception.py:9: in test_click_exception_hint_init
+    exc = ClickException("message", hint="try this")
 E   TypeError: ClickException.__init__() got an unexpected keyword argument 'hint'
-___________________ test_click_exception_show_displays_hint ____________________
-/tests/test_feature_task_005_add_hint_to_clickexception.py:32: in test_click_exception_show_displays_hint
+_____________________ test_click_exception_show_with_hint ______________________
+/tests/test_feature_task_005_add_hint_to_clickexception.py:30: in test_click_exception_show_with_hint
     assert "Error: something went wrong" in result.output
 E   assert 'Error: something went wrong' in ''
 E    +  where '' = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'hint'")>.output
-_________________ test_click_exception_backwards_compatibility _________________
-/tests/test_feature_task_005_add_hint_to_clickexception.py:64: in test_click_exception_backwards_compatibility
-    assert exc.hint is None
-E   AttributeError: 'ClickException' object has no attribute 'hint'
-____________________ test_click_exception_color_consistency ____________________
-/tests/test_feature_task_005_add_hint_to_clickexception.py:84: in test_click_exception_color_consistency
-    assert "Error: colored error" in result.output
-E   assert 'Error: colored error' in ''
-E    +  where '' = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'hint'")>.output
+___________________ test_click_exception_positional_message ____________________
+/tests/test_feature_task_005_add_hint_to_clickexception.py:65: in test_click_exception_positional_message
+    exc_with_hint = ClickException("message", hint="hint")
+E   TypeError: ClickException.__init__() got an unexpected keyword argument 'hint'
+_______________________ test_click_exception_show_direct _______________________
+/tests/test_feature_task_005_add_hint_to_clickexception.py:73: in test_click_exception_show_direct
+    exc = ClickException("direct message", hint="direct hint")
+E   TypeError: ClickException.__init__() got an unexpected keyword argument 'hint'
 ------------------ generated xml file: /tmp/feature_junit.xml ------------------
 =========================== short test summary info ============================
-FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_attribute
-FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_displays_hint
-FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_backwards_compatibility
-FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_color_consistency
-========================= 4 failed, 1 passed in 0.05s ==========================
+FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_init
+FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_with_hint
+FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_positional_message
+FAILED ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_direct
+========================= 4 failed, 3 passed in 0.05s ==========================
 

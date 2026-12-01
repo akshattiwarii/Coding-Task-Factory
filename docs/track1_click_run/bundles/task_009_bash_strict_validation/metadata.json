@@ -1,0 +1,40 @@
+{
+  "task_id": "task_009_bash_strict_validation",
+  "title": "Add strict mode validation to BashComplete",
+  "task_type": "add_validation",
+  "domain_entity": "bashcomplete",
+  "difficulty": "hard",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "mutation_score": 0.6667,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": null,
+  "harbor_nop_reward": null,
+  "harbor_oracle_reward": null,
+  "harbor_task_dir": null,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Add a 'strict' boolean parameter to the BashComplete constructor, defaulting to False.",
+      "test_ids": [
+        "test_bash_complete_strict_parameter"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Modify BashComplete._check_version to raise a ClickException when 'strict' is True and the detected Bash version is unsupported, instead of printing a warning to stderr.",
+      "test_ids": [
+        "test_bash_complete_no_bash_found_strict",
+        "test_bash_complete_non_strict_unsupported_version_warns",
+        "test_bash_complete_strict_unsupported_version_raises",
+        "test_bash_complete_supported_version_no_error"
+      ],
+      "covered": true
+    }
+  ]
+}

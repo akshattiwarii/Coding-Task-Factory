@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t6_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_006_helpformatter_min_width\",\n  \"title\": \"Add min_width validation to HelpFormatter\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"helpformatter\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `min_width` parameter to the `HelpFormatter.__init__` method with a default value of 50.\",\n      \"acceptance_criteria\": \"The `HelpFormatter` constructor accepts the new `min_width` keyword argument without breaking existing instantiation patterns.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement a validation check in `HelpFormatter.__init__` that raises a `ValueError` if the provided `width` argument is less than the `min_width` argument.\",\n      \"acceptance_criteria\": \"Initializing `HelpFormatter(width=30, min_width=50)` raises a `ValueError` with a descriptive message indicating the width constraint violation.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"HelpFormatter enforces a minimum width constraint during initialization.\",\n    \"Standard Python ValueError is raised when width constraints are violated.\",\n    \"Existing HelpFormatter functionality remains unchanged for valid width configurations.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/formatting.py\"\n  ],\n  \"constraints\": [\n    \"Must maintain backwards compatibility for existing `width` and `max_width` parameters.\",\n    \"Do not modify existing exception classes; use standard ValueError for initialization validation.\"\n  ]\n}"
+}

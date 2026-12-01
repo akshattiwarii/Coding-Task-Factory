@@ -179,6 +179,7 @@ class TaskProposer:
         avoid_titles: list[str] | None = None,
         exclude_bug_fixes: bool = False,
         upstream_features: list[str] | None = None,
+        avoid_patterns: list[str] | None = None,
     ) -> TaskSpec:
         """Propose a single validated TaskSpec, retrying if JSON or schema validation fails."""
         entity_hint = domain_entity or repo_map.domain_entities[
@@ -188,6 +189,11 @@ class TaskProposer:
         avoid_block = ""
         if avoid_titles:
             avoid_block += f"\nAvoid duplicating these existing task titles: {avoid_titles}\n"
+        if avoid_patterns:
+            avoid_block += (
+                f"\nAvoid these saturated patterns or internal-only mechanisms: "
+                f"{avoid_patterns}\n"
+            )
         if upstream_features:
             avoid_block += (
                 f"\nThese features already exist upstream — do NOT propose them: "
@@ -258,8 +264,9 @@ class TaskProposer:
                     "behavior-changing API flag on the target class/function with distinct output."
                 ),
                 TaskType.PERFORMANCE_FIX: (
-                    "Propose a caching, bounded/lazy evaluation, batch, or early-exit flag "
-                    "with an observable public API parameter or bounded call-count guarantee."
+                    "Propose a user-visible option or behavior such as bounded/lazy evaluation, "
+                    "filtering, max-limit, or early-exit with observable public CLI/return effects "
+                    "(NEVER internal memoization or private _cached_* attributes)."
                 ),
             }.get(task_type, "Propose concrete NEW observable library/CLI feature behavior.")
             route_line = (

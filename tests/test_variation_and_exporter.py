@@ -539,3 +539,113 @@ def test_harbor_export_normalizes_local_and_ssh_repo_urls(tmp_path: Path):
     toml_data = tomllib.loads((harbor_dir / "task.toml").read_text(encoding="utf-8"))
     assert toml_data["metadata"]["repository"] == "https://github.com/pallets/click.git"
 
+
+def test_novelty_rejects_private_cache_attrs_and_variation_caps_module_families():
+    from taskgen.schemas import (
+        Difficulty,
+        ModuleInfo,
+        RepoMap,
+        Requirement,
+        SolutionPatch,
+        TaskSpec,
+        TaskType,
+    )
+    from taskgen.variation import VariationEngine, check_feature_novelty
+
+    repo_map = RepoMap(
+        repo_name="click",
+        root_path=".",
+        base_commit="c" * 40,
+        python_files=3,
+        total_loc=3500,
+        modules=[
+            ModuleInfo(path="src/click/core.py", loc=3000),
+            ModuleInfo(path="src/click/exceptions.py", loc=350),
+            ModuleInfo(path="src/click/types.py", loc=150),
+        ],
+        domain_entities=["context", "argument", "clickexception", "badoptionusage", "choice"],
+    )
+
+    cached_spec = TaskSpec(
+        id="task_008_argument_help_caching",
+        title="Add memoization for Argument help records",
+        task_type=TaskType.PERFORMANCE_FIX,
+        domain_entity="argument",
+        difficulty=Difficulty.MEDIUM,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add a memoize_help_record boolean parameter to Argument.__init__",
+                acceptance_criteria="Constructor accepts memoize_help_record",
+            ),
+            Requirement(
+                id="R2",
+                description=(
+                    "Implement a caching mechanism in Argument.get_help_record that stores "
+                    "the result in a private _cached_help_record attribute"
+                ),
+                acceptance_criteria="Cached value returned cleanly",
+            ),
+        ],
+        acceptance_criteria=["Caching works cleanly"],
+        files_likely_touched=["src/click/core.py"],
+    )
+    res_cache = check_feature_novelty(
+        cached_spec, repo_map, exclude_private_internals=True
+    )
+    assert not res_cache.is_novel
+    assert res_cache.reason_code == "NON_FEATURE_TASK"
+
+    engine = VariationEngine(exclude_bug_fixes=True)
+    exc_spec = TaskSpec(
+        id="task_005_hint",
+        title="Add optional hint support to ClickException",
+        task_type=TaskType.ADD_FEATURE,
+        domain_entity="clickexception",
+        difficulty=Difficulty.MEDIUM,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add optional hint parameter to ClickException.__init__",
+                acceptance_criteria="Displays hint in show()",
+            )
+        ],
+        acceptance_criteria=["Displays hint in show()"],
+        files_likely_touched=["src/click/exceptions.py"],
+    )
+    exc_sol = SolutionPatch(
+        task_id="task_005_hint",
+        diff="--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -1 +1 @@\n-a\n+b\n",
+        files_modified=["src/click/exceptions.py"],
+        summary="Add hint",
+        model_name="offline",
+    )
+    engine.register_accepted(exc_spec, exc_sol)
+
+    dup_exc_spec = TaskSpec(
+        id="task_010_suggestion",
+        title="Add suggested_usage support to BadOptionUsage",
+        task_type=TaskType.ADD_VALIDATION,
+        domain_entity="badoptionusage",
+        difficulty=Difficulty.EASY,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add suggested_usage parameter to BadOptionUsage.__init__",
+                acceptance_criteria="Renders suggested usage",
+            )
+        ],
+        acceptance_criteria=["Renders suggested usage"],
+        files_likely_touched=["src/click/exceptions.py"],
+    )
+    dup_exc_sol = SolutionPatch(
+        task_id="task_010_suggestion",
+        diff="--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -2 +2 @@\n-x\n+y\n",
+        files_modified=["src/click/exceptions.py"],
+        summary="Add suggestion",
+        model_name="offline",
+    )
+    dedupe = engine.check_duplicate(dup_exc_spec, dup_exc_sol, repo_map=repo_map)
+    assert dedupe.is_duplicate
+    assert dedupe.matched_task_id == "task_005_hint"
+

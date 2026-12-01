@@ -1,4 +1,4 @@
-# Add optional hint support to ClickException
+# Add a public hint parameter to ClickException
 
 - **Task ID**: `task_005_add_hint_to_clickexception`
 - **Type**: `add_feature`
@@ -7,16 +7,17 @@
 
 ## Requirements
 
-- **R1**: Update the ClickException.__init__ method to accept an optional 'hint' parameter (defaulting to None) and store it as an instance attribute.
-  - *Acceptance*: ClickException instances can be initialized with a hint string, and the attribute is accessible via self.hint.
-- **R2**: Modify the ClickException.show method to check for the presence of the 'hint' attribute. If present, append the hint to the output, formatted on a new line following the error message.
-  - *Acceptance*: Calling show() on a ClickException with a hint displays the error message followed by the hint on the next line in the output stream.
+- **R1**: Add an optional `hint` parameter (type `str | None`) to the `ClickException.__init__` method and store it as a public instance attribute.
+  - *Acceptance*: The `ClickException` constructor accepts a `hint` keyword argument without breaking existing positional `message` arguments.
+- **R2**: Update the `ClickException.show()` method to check for the presence of the `hint` attribute. If present, print the hint on a new line following the error message, prefixed with 'Hint: '.
+  - *Acceptance*: Calling `show()` on a `ClickException` instance with a hint results in the output: 'Error: <message>
+Hint: <hint>'.
 
 ## Acceptance Criteria
 
-- ClickException supports an optional hint parameter in its constructor.
-- The show() method automatically renders the hint if provided, ensuring consistent error reporting across custom exceptions.
-- Existing subclasses like UsageError remain functional without modification.
+- The `ClickException` class supports an optional `hint` attribute.
+- The `show()` method automatically formats and displays the hint if it is provided.
+- Existing `ClickException` subclasses remain functional without requiring changes.
 
 ## Files Likely Touched
 
@@ -24,13 +25,12 @@
 
 ## Constraints
 
-- Must maintain backwards compatibility with existing positional arguments in ClickException.__init__.
-- Do not modify the existing signature of UsageError or other subclasses.
-- The hint must be displayed using the same color settings as the main error message.
+- The `hint` parameter must default to `None` to maintain backwards compatibility.
+- The hint output must be formatted using the same `echo` utility and `show_color` settings as the main error message.
 
 ## Requirement-to-Test Traceability
 
 | Requirement | Tests | Covered |
 | --- | --- | --- |
-| R1 | test_click_exception_backwards_compatibility, test_click_exception_hint_attribute | YES |
-| R2 | test_click_exception_backwards_compatibility, test_click_exception_color_consistency, test_click_exception_show_displays_hint, test_click_exception_show_no_hint_behavior | YES |
+| R1 | test_click_exception_hint_init, test_click_exception_no_hint_init, test_click_exception_positional_message, test_click_exception_subclass_compatibility | YES |
+| R2 | test_click_exception_show_direct, test_click_exception_show_with_hint, test_click_exception_show_without_hint, test_click_exception_subclass_compatibility | YES |

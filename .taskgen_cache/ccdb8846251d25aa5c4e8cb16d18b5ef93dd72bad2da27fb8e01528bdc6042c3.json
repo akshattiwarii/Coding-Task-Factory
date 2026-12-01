@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t2_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_002_string_param_whitespace_validation\",\n  \"title\": \"Add disallow_whitespace validation to StringParamType\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"paramtype\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `disallow_whitespace` boolean parameter to the `StringParamType.__init__` method, defaulting to `False`.\",\n      \"acceptance_criteria\": \"The `StringParamType` constructor accepts the new `disallow_whitespace` keyword argument without affecting existing behavior.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Update `StringParamType.convert` to check if `disallow_whitespace` is `True`. If so, verify the converted string contains no whitespace characters (as defined by `str.isspace` or regex `\\\\s`).\",\n      \"acceptance_criteria\": \"If `disallow_whitespace` is `True` and the input string contains whitespace, `convert` must raise a `BadParameter` exception with a descriptive message.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"A `StringParamType(disallow_whitespace=True)` instance correctly rejects inputs containing spaces, tabs, or newlines.\",\n    \"Existing `StringParamType` usage remains functional and backward compatible.\"\n  ],\n  \"files_likely_touched\": [\"src/click/types.py\"],\n  \"constraints\": [\"Must not modify existing `to_info_dict` schema.\", \"Must maintain backward compatibility with existing `StringParamType` usage.\"]\n}"
+}

@@ -1,0 +1,98 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+.......s................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.78s
+
+============================= test session starts ==============================
+platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /tests
+collecting ... collected 6 items
+
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_basic FAILED [ 16%]
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_with_type_conversion FAILED [ 33%]
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_receives_context FAILED [ 50%]
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_backwards_compatibility PASSED [ 66%]
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_error_handling FAILED [ 83%]
+../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_manual_instantiation FAILED [100%]
+
+=================================== FAILURES ===================================
+________________________ test_argument_transform_basic _________________________
+/tests/test_feature_task_024_argument_transform_hook.py:15: in test_argument_transform_basic
+    @click.argument("name", transform=my_transform)
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'transform'
+_________________ test_argument_transform_with_type_conversion _________________
+/tests/test_feature_task_024_argument_transform_hook.py:33: in test_argument_transform_with_type_conversion
+    @click.argument("num", type=int, transform=my_transform)
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'transform'
+___________________ test_argument_transform_receives_context ___________________
+/tests/test_feature_task_024_argument_transform_hook.py:51: in test_argument_transform_receives_context
+    @click.argument("arg", transform=my_transform)
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'transform'
+____________________ test_argument_transform_error_handling ____________________
+/tests/test_feature_task_024_argument_transform_hook.py:84: in test_argument_transform_error_handling
+    @click.argument("arg", transform=my_transform)
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'transform'
+_________________ test_argument_transform_manual_instantiation _________________
+/tests/test_feature_task_024_argument_transform_hook.py:100: in test_argument_transform_manual_instantiation
+    arg = Argument(["name"], transform=my_transform)
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'transform'
+------------------ generated xml file: /tmp/feature_junit.xml ------------------
+=========================== short test summary info ============================
+FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_basic
+FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_with_type_conversion
+FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_receives_context
+FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_error_handling
+FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_manual_instantiation
+========================= 5 failed, 1 passed in 0.17s ==========================
+

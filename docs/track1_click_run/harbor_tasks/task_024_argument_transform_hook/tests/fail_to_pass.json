@@ -1,0 +1,7 @@
+[
+  "tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_basic",
+  "tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_error_handling",
+  "tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_manual_instantiation",
+  "tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_receives_context",
+  "tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_with_type_conversion"
+]

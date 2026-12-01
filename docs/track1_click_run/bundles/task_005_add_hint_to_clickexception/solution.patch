@@ -18,13 +18,17 @@
  
      def format_message(self) -> str:
          return self.message
-@@ -63,6 +65,9 @@
+@@ -63,6 +65,13 @@
              file=file,
              color=self.show_color,
          )
 +
 +        if self.hint is not None:
-+            echo(self.hint, file=file, color=self.show_color)
++            echo(
++                _("Hint: {hint}").format(hint=self.hint),
++                file=file,
++                color=self.show_color,
++            )
  
  
  class UsageError(ClickException):

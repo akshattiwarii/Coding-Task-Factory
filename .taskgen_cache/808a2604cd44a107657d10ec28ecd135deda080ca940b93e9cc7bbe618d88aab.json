@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t20_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_020_group_pre_invoke_hook\",\n  \"title\": \"Add pre-invoke hook to Group for subcommand validation\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"group\",\n  \"difficulty\": \"medium\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `pre_invoke_callback` parameter to the `Group.__init__` method that accepts a callable with the signature `(ctx: Context, cmd_name: str) -> None`.\",\n      \"acceptance_criteria\": \"The `Group` instance stores the callback and it is accessible via a new public attribute `pre_invoke_callback`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify `Group.invoke` to execute the `pre_invoke_callback` (if provided) immediately after resolving the subcommand name but before the subcommand's own `invoke` method is called.\",\n      \"acceptance_criteria\": \"If the callback raises a `ClickException`, the group invocation is aborted and the exception is handled by the standard Click error flow.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"A new `pre_invoke_callback` parameter is available in the `Group` constructor.\",\n    \"The callback is executed during `Group.invoke` before the subcommand is invoked.\",\n    \"The implementation correctly handles the `ctx` and `cmd_name` arguments passed to the hook.\"\n  ],\n  \"files_likely_touched\": [\"src/click/core.py\"],\n  \"constraints\": [\"Must not interfere with existing `result_callback` functionality.\", \"Must maintain backwards compatibility with existing `Group` initialization.\"]\n}"
+}

@@ -25,14 +25,14 @@ adhoc • nop
 Job Info
 Total runtime: 13s
 Results written to 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_002_choice_disallow_empty\nop\2026-12-01__00-46-07\result.json
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+bs\task_002_choice_disallow_empty\nop\2026-12-01__17-52-54\result.json
 Inspect results by running `harbor view 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_002_choice_disallow_empty\nop`
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+bs\task_002_choice_disallow_empty\nop`
 Share results by running `harbor upload 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click\harbor_jobs\
-task_002_choice_disallow_empty\nop\2026-12-01__00-46-07`
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+bs\task_002_choice_disallow_empty\nop\2026-12-01__17-52-54`
 
 
 --- STDERR ---

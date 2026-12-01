@@ -33,20 +33,22 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.63s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.59s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
 cachedir: .pytest_cache
 rootdir: /tests
-collecting ... collected 5 items
+collecting ... collected 7 items
 
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_attribute PASSED [ 20%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_displays_hint PASSED [ 40%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_no_hint_behavior PASSED [ 60%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_backwards_compatibility PASSED [ 80%]
-../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_color_consistency PASSED [100%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_hint_init PASSED [ 14%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_no_hint_init PASSED [ 28%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_with_hint PASSED [ 42%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_without_hint PASSED [ 57%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_subclass_compatibility PASSED [ 71%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_positional_message PASSED [ 85%]
+../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_direct PASSED [100%]
 
 ------------------ generated xml file: /tmp/feature_junit.xml ------------------
-============================== 5 passed in 0.04s ===============================
+============================== 7 passed in 0.04s ===============================
 

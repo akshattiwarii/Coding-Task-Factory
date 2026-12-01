@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t12_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_012_option_required_if\",\n  \"title\": \"Add required_if dependency to Option\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"parameter\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a `required_if` parameter to the `Option` constructor that accepts a string representing the name of another parameter.\",\n      \"acceptance_criteria\": \"The `Option` object stores the `required_if` value and it is accessible via the instance.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement logic in `Option.handle_parse_result` to check if the parameter specified by `required_if` has been provided in the current context.\",\n      \"acceptance_criteria\": \"If the `required_if` parameter is present in the context but the current option is missing, raise a `MissingParameter` exception with a descriptive message.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can define an option that becomes mandatory only when another specific option is provided.\",\n    \"The feature correctly identifies the presence of the dependency parameter using `ctx.get_parameter_source`.\",\n    \"The implementation maintains full backward compatibility with existing `Option` usage.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/core.py\"\n  ],\n  \"constraints\": [\n    \"Must not modify the existing `to_info_dict` schema.\",\n    \"Must use `MissingParameter` exception for validation failures.\",\n    \"Must be implemented within the `Option` class in `src/click/core.py`.\"\n  ]\n}"
+}

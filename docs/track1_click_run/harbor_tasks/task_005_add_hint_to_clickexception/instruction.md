@@ -1,19 +1,20 @@
-# Add optional hint support to ClickException
+# Add a public hint parameter to ClickException
 
 Implement the following feature/behavioral extension on `click` (base commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`):
 
 ## Requirements
 
-- **R1**: Update the ClickException.__init__ method to accept an optional 'hint' parameter (defaulting to None) and store it as an instance attribute.
-  - *Acceptance Criterion*: ClickException instances can be initialized with a hint string, and the attribute is accessible via self.hint.
-- **R2**: Modify the ClickException.show method to check for the presence of the 'hint' attribute. If present, append the hint to the output, formatted on a new line following the error message.
-  - *Acceptance Criterion*: Calling show() on a ClickException with a hint displays the error message followed by the hint on the next line in the output stream.
+- **R1**: Add an optional `hint` parameter (type `str | None`) to the `ClickException.__init__` method and store it as a public instance attribute.
+  - *Acceptance Criterion*: The `ClickException` constructor accepts a `hint` keyword argument without breaking existing positional `message` arguments.
+- **R2**: Update the `ClickException.show()` method to check for the presence of the `hint` attribute. If present, print the hint on a new line following the error message, prefixed with 'Hint: '.
+  - *Acceptance Criterion*: Calling `show()` on a `ClickException` instance with a hint results in the output: 'Error: <message>
+Hint: <hint>'.
 
 ## Acceptance Criteria
 
-- ClickException supports an optional hint parameter in its constructor.
-- The show() method automatically renders the hint if provided, ensuring consistent error reporting across custom exceptions.
-- Existing subclasses like UsageError remain functional without modification.
+- The `ClickException` class supports an optional `hint` attribute.
+- The `show()` method automatically formats and displays the hint if it is provided.
+- Existing `ClickException` subclasses remain functional without requiring changes.
 
 ## Scope & Relevant Files
 
@@ -21,6 +22,5 @@ Implement the following feature/behavioral extension on `click` (base commit `cf
 
 ## Constraints
 
-- Must maintain backwards compatibility with existing positional arguments in ClickException.__init__.
-- Do not modify the existing signature of UsageError or other subclasses.
-- The hint must be displayed using the same color settings as the main error message.
+- The `hint` parameter must default to `None` to maintain backwards compatibility.
+- The hint output must be formatted using the same `echo` utility and `show_color` settings as the main error message.

@@ -170,13 +170,27 @@ class VariationEngine:
         self._accepted: list[tuple[TaskSpec, SolutionPatch]] = []
 
     @staticmethod
+    def _entity_module_map(repo_map: RepoMap) -> dict[str, str]:
+        """Map lowercase public entity names to their primary non-test source module."""
+        entity_mod: dict[str, str] = {}
+        for mod in repo_map.modules:
+            if mod.is_test or Path(mod.path).name.startswith("_"):
+                continue
+            for cls in mod.classes:
+                key = cls.name.lower()
+                if key not in entity_mod:
+                    entity_mod[key] = mod.path
+        return entity_mod
+
+    @staticmethod
     def _diverse_entities(repo_map: RepoMap) -> list[str]:
-        """Order domain entities so consecutive slots cover distinct source modules first."""
+        """Order domain entities round-robin across public source modules."""
         has_routes = any(m.routes for m in repo_map.modules if not m.is_test)
         if has_routes or len(repo_map.domain_entities) <= 8:
             return repo_map.domain_entities or ["core"]
 
-        by_module: list[tuple[int, str, str]] = []
+        skip_names = {"bytesiocopy", "streammixer", "consolestream", "sentinel"}
+        module_queues: list[tuple[int, str, list[str]]] = []
         for mod in repo_map.modules:
             if mod.is_test or Path(mod.path).name.startswith("_"):
                 continue
@@ -185,30 +199,63 @@ class VariationEngine:
                 for c in mod.classes
                 if c.name.lower() in repo_map.domain_entities
                 and not c.name.endswith(("InfoDict", "Stdin"))
+                and c.name.lower() not in skip_names
                 and "Enum" not in " ".join(c.bases)
                 and "TypedDict" not in " ".join(c.bases)
             ]
             if not candidates:
                 candidates = [
-                    c for c in mod.classes if c.name.lower() in repo_map.domain_entities
+                    c
+                    for c in mod.classes
+                    if c.name.lower() in repo_map.domain_entities
+                    and not c.name.endswith(("InfoDict", "Stdin"))
+                    and c.name.lower() not in skip_names
                 ]
             if candidates:
-                best = max(candidates, key=lambda c: (len(c.methods), c.end_lineno - c.lineno))
-                by_module.append((mod.loc, mod.path, best.name.lower()))
+                candidates.sort(
+                    key=lambda c: (-len(c.methods), -(c.end_lineno - c.lineno), c.name)
+                )
+                module_queues.append((mod.loc, mod.path, [c.name.lower() for c in candidates]))
 
-        # Prefer rich core Click/library modules first, then vary one module per slot.
-        by_module.sort(key=lambda item: (-item[0], item[1]))
+        # Sort rich core modules first, then interleave classes round-robin across modules.
+        module_queues.sort(key=lambda item: (-item[0], item[1]))
         ordered: list[str] = []
         seen: set[str] = set()
-        for _, _, ename in by_module:
-            if ename not in seen:
-                ordered.append(ename)
-                seen.add(ename)
+        max_depth = max((len(q[2]) for q in module_queues), default=0)
+        for depth_idx in range(max_depth):
+            for _, _, queue in module_queues:
+                if depth_idx < len(queue):
+                    ename = queue[depth_idx]
+                    if ename not in seen:
+                        ordered.append(ename)
+                        seen.add(ename)
+
         for ename in repo_map.domain_entities:
-            if ename not in seen:
+            if ename not in seen and not ename.endswith("infodict") and ename not in skip_names:
                 ordered.append(ename)
                 seen.add(ename)
         return ordered or ["core"]
+
+    def is_entity_saturated(self, entity: str, repo_map: RepoMap) -> bool:
+        """Return True if an entity or its non-core module already hit the Track 1 quota."""
+        if not self.exclude_bug_fixes or not self._accepted:
+            return False
+        ent = entity.lower()
+        if any(prev_spec.domain_entity.lower() == ent for prev_spec, _ in self._accepted):
+            return True
+        entity_mod = self._entity_module_map(repo_map)
+        mod_path = entity_mod.get(ent)
+        if not mod_path:
+            return False
+        mod_loc = next((m.loc for m in repo_map.modules if m.path == mod_path), 0)
+        cap = 2 if mod_loc >= 2000 else 1
+        used = sum(
+            1
+            for prev_spec, prev_sol in self._accepted
+            if mod_path in prev_sol.files_modified
+            or entity_mod.get(prev_spec.domain_entity.lower()) == mod_path
+        )
+        return used >= cap
 
     def plan_slot(
         self,
@@ -233,7 +280,7 @@ class VariationEngine:
         difficulties = [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD]
         pool = CONSTRAINT_POOL if has_routes else LIBRARY_CONSTRAINT_POOL
 
-        t_type = types[(index - 1) % len(types)]
+        t_type = types[((index - 1) + ((index - 1) // 6)) % len(types)]
         entity = entities[(index - 1) % len(entities)]
         difficulty = difficulties[(index - 1) % len(difficulties)]
         constraint = pool[(index - 1) % len(pool)]
@@ -244,12 +291,22 @@ class VariationEngine:
         reqs = " ".join(f"{r.description} {r.acceptance_criteria}" for r in spec.requirements)
         return f"{spec.title} {spec.task_type.value} {spec.domain_entity} {reqs}"
 
-    def check_duplicate(self, spec: TaskSpec, solution: SolutionPatch) -> DedupeResult:
+    def check_duplicate(
+        self,
+        spec: TaskSpec,
+        solution: SolutionPatch,
+        repo_map: RepoMap | None = None,
+    ) -> DedupeResult:
         """Check whether candidate (spec, solution) duplicates any already-accepted task."""
         cand_text = self._spec_to_text(spec)
         best_emb = 0.0
         best_ast = 0.0
         matched_id: str | None = None
+        mod_locs = (
+            {m.path: m.loc for m in repo_map.modules if not m.is_test}
+            if repo_map is not None
+            else {}
+        )
 
         for prev_spec, prev_sol in self._accepted:
             emb_sim = text_embedding_similarity(
@@ -263,6 +320,16 @@ class VariationEngine:
                     matched_id = prev_spec.id
             best_emb = max(best_emb, emb_sim)
             best_ast = max(best_ast, ast_sim)
+
+            if self.exclude_bug_fixes and matched_id is None:
+                if spec.domain_entity.lower() == prev_spec.domain_entity.lower():
+                    matched_id = prev_spec.id
+                else:
+                    shared = set(solution.files_modified) & set(prev_sol.files_modified)
+                    for mod_path in shared:
+                        if mod_locs.get(mod_path, 0) < 2000:
+                            matched_id = prev_spec.id
+                            break
 
         is_dup = matched_id is not None
         return DedupeResult(

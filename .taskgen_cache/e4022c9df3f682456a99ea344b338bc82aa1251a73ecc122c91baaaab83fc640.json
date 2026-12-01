@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t16_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_016_option_length_validation\",\n  \"title\": \"Add min_length and max_length validation to Option\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"option\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add `min_length` and `max_length` parameters to the `Option.__init__` method to define inclusive bounds for string-based option values.\",\n      \"acceptance_criteria\": \"The `Option` constructor accepts `min_length` and `max_length` as optional integer arguments.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement length validation in `Option.process_value` that checks the input value against the defined bounds.\",\n      \"acceptance_criteria\": \"If the input value length is less than `min_length` or greater than `max_length`, the method raises a `click.BadParameter` exception with a descriptive error message.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Option values are validated for length during the parsing process.\",\n    \"Violations of length constraints result in a standard `BadParameter` exception being raised.\",\n    \"Existing option functionality remains unaffected when length constraints are not provided.\"\n  ],\n  \"files_likely_touched\": [\"src/click/core.py\"],\n  \"constraints\": [\"Must use `click.BadParameter` for error reporting.\", \"Must not modify `to_info_dict` or existing introspection schemas.\"]\n}"
+}

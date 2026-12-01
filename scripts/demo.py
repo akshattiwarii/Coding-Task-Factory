@@ -1,4 +1,4 @@
-"""End-to-end demo script running taskgen in Docker on both example repositories."""
+"""End-to-end demo script running taskgen in Track 1 mode on pallets/click."""
 
 from __future__ import annotations
 
@@ -10,32 +10,36 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
-    """Run taskgen Phase 4 on shop_app and todo_api inside Docker."""
-    runs = [
-        ("shop_app", ROOT / "examples" / "shop_app", 8, ROOT / "output" / "shop_app"),
-        ("todo_api", ROOT / "examples" / "todo_api", 3, ROOT / "output" / "todo_api"),
+    """Run taskgen Track 1 Phase 4 + Harbor verification on pallets/click inside Docker."""
+    repo_dir = ROOT / "repos" / "click"
+    out_dir = ROOT / "output" / "track1_click"
+    print("\n=== Running taskgen Track 1 on pallets/click (n=25, target=5, seed=42, docker) ===")
+    cmd = [
+        sys.executable,
+        "-m",
+        "taskgen.cli",
+        "--repo",
+        str(repo_dir),
+        "--track",
+        "1",
+        "--n",
+        "25",
+        "--target-accepted",
+        "5",
+        "--seed",
+        "42",
+        "--phase",
+        "4",
+        "--sandbox-mode",
+        "docker",
+        "--model",
+        "gemini-3.1-flash-lite",
+        "--no-calibrate",
+        "--output",
+        str(out_dir),
     ]
-    for name, repo_dir, n_tasks, out_dir in runs:
-        print(f"\n=== Running taskgen on {name} (n={n_tasks}, seed=42, docker) ===")
-        cmd = [
-            sys.executable,
-            "-m",
-            "taskgen.cli",
-            "--repo",
-            str(repo_dir),
-            "--n",
-            str(n_tasks),
-            "--seed",
-            "42",
-            "--phase",
-            "4",
-            "--sandbox-mode",
-            "docker",
-            "--output",
-            str(out_dir),
-        ]
-        subprocess.run(cmd, check=True)
-        print(f"Report generated: {out_dir / 'report.html'}")
+    subprocess.run(cmd, check=True)
+    print(f"Report generated: {out_dir / 'report.html'}")
 
 
 if __name__ == "__main__":

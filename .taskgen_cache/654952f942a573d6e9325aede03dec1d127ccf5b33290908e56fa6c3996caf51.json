@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t9_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_009_bash_strict_validation\",\n  \"title\": \"Add strict mode validation to BashComplete\",\n  \"task_type\": \"add_validation\",\n  \"domain_entity\": \"bashcomplete\",\n  \"difficulty\": \"hard\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a 'strict' boolean parameter to the BashComplete constructor, defaulting to False.\",\n      \"acceptance_criteria\": \"The BashComplete class accepts a 'strict' keyword argument during initialization.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Modify BashComplete._check_version to raise a ClickException when 'strict' is True and the detected Bash version is unsupported, instead of printing a warning to stderr.\",\n      \"acceptance_criteria\": \"When strict=True, an unsupported Bash version causes the process to terminate with a ClickException; when strict=False, it continues to emit a warning to stderr.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"BashComplete correctly handles the 'strict' flag to toggle between warning-only and exception-raising behavior during version validation.\",\n    \"The implementation maintains backward compatibility for existing users who rely on the default warning-only behavior.\"\n  ],\n  \"files_likely_touched\": [\"src/click/shell_completion.py\"],\n  \"constraints\": [\"Must not modify existing exception classes or legacy introspection schemas.\", \"Must remain self-contained within the BashComplete class.\"]\n}"
+}

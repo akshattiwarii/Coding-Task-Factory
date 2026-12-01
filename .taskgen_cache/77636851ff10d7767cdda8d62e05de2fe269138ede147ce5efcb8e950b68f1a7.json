@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t1_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_001_add_context_is_parameter_set\",\n  \"title\": \"Add is_parameter_set method to Context\",\n  \"task_type\": \"add_feature\",\n  \"domain_entity\": \"context\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a public method `is_parameter_set(self, name: str) -> bool` to the `Context` class in `src/click/core.py`.\",\n      \"acceptance_criteria\": \"The method returns True if the parameter was explicitly provided by the user (via CLI arguments or environment variables) and False if the value is currently the default.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"The implementation must utilize the existing `_parameter_source` dictionary to determine if the parameter source is not `ParameterSource.DEFAULT`.\",\n      \"acceptance_criteria\": \"Calling `ctx.is_parameter_set('my_param')` returns True only when the parameter was provided by the user, correctly distinguishing from default values.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Users can programmatically check if a parameter was explicitly set by the user without manually inspecting the internal `_parameter_source` dictionary.\",\n    \"The method correctly handles parameters that have not been defined or are not present in the current context.\"\n  ],\n  \"files_likely_touched\": [\"src/click/core.py\"],\n  \"constraints\": [\"Must not modify existing `to_info_dict` or internal `_parameter_source` structure.\", \"Must be a public method on the `Context` class.\"]\n}"
+}

@@ -83,6 +83,12 @@ _ADD_DOTTED_RE = re.compile(
 
 _CLS_MENTION_RE = re.compile(r"\b([A-Z][A-Za-z0-9_]{2,})\b")
 
+_PRIVATE_IDENT_RE = re.compile(r"(?<![A-Za-z0-9_])(_(?!_)[a-z][a-z0-9_]{2,})\b")
+_INTERNAL_CACHE_RE = re.compile(
+    r"\b(?:memoiz\w*|caching\s+mechanism|private\s+[`'\"]?_[a-z][a-z0-9_]*)\b",
+    re.IGNORECASE,
+)
+
 
 @dataclass
 class UpstreamContext:
@@ -320,6 +326,26 @@ def _collect_base_symbols(
     return class_members, class_params, func_params
 
 
+def _find_explicit_private_internals(spec: TaskSpec) -> tuple[list[str], bool]:
+    """Return `(private_identifiers, has_internal_caching)` mentioned in public TaskSpec fields."""
+    texts = [
+        spec.title,
+        *spec.acceptance_criteria,
+        *(req.description for req in spec.requirements),
+        *(req.acceptance_criteria for req in spec.requirements),
+    ]
+    priv_syms: list[str] = []
+    has_cache_mechanism = False
+    for text in texts:
+        for match in _PRIVATE_IDENT_RE.finditer(text):
+            ident = match.group(1)
+            if ident not in priv_syms:
+                priv_syms.append(ident)
+        if _INTERNAL_CACHE_RE.search(text):
+            has_cache_mechanism = True
+    return priv_syms, has_cache_mechanism
+
+
 def check_feature_novelty(
     spec: TaskSpec,
     repo_map: RepoMap,
@@ -330,21 +356,39 @@ def check_feature_novelty(
 ) -> NoveltyCheckResult:
     """Reject specs proposing existing base features, upstream features, or private-only hooks."""
     proposed = _extract_proposed_additions(spec)
+    class_members, class_params, func_params = _collect_base_symbols(repo_map, repo_dir, spec)
+    all_base_members: set[str] = set()
+    for members in class_members.values():
+        all_base_members.update(members)
 
-    if exclude_private_internals and proposed:
-        if all(sym.startswith("_") for _, _, sym in proposed):
-            syms_str = ", ".join(sym for _, _, sym in proposed)
+    if exclude_private_internals:
+        explicit_priv, has_internal_cache = _find_explicit_private_internals(spec)
+        new_priv_syms = [sym for sym in explicit_priv if sym not in all_base_members]
+        if new_priv_syms or (
+            proposed and all(sym.startswith("_") for _, _, sym in proposed)
+        ):
+            syms_list = new_priv_syms or [sym for _, _, sym in proposed if sym.startswith("_")]
+            syms_str = ", ".join(syms_list)
             return NoveltyCheckResult(
                 is_novel=False,
                 reason_code=RejectionReason.NON_FEATURE_TASK.value,
                 detail=(
-                    f"Proposed additions only introduce private/internal symbols ({syms_str}) "
-                    "without a public feature or user-facing behavior change."
+                    f"Proposed spec relies on private/internal symbols ({syms_str}) "
+                    "rather than a pure user-facing behavior or public API feature."
                 ),
                 matched_source="private_only",
             )
+        if has_internal_cache:
+            return NoveltyCheckResult(
+                is_novel=False,
+                reason_code=RejectionReason.NON_FEATURE_TASK.value,
+                detail=(
+                    "Proposed spec describes an internal memoization/caching optimization "
+                    "rather than a user-facing feature or observable behavior change."
+                ),
+                matched_source="internal_caching",
+            )
 
-    class_members, class_params, func_params = _collect_base_symbols(repo_map, repo_dir, spec)
     ent_low = spec.domain_entity.lower()
 
     for cls_hint, kind_hint, sym in proposed:

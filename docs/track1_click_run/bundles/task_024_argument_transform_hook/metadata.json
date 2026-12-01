@@ -1,0 +1,47 @@
+{
+  "task_id": "task_024_argument_transform_hook",
+  "title": "Add a transform hook to Argument for post-processing",
+  "task_type": "refactor",
+  "domain_entity": "argument",
+  "difficulty": "hard",
+  "seed": 42,
+  "model_name": "gemini-3.1-flash-lite",
+  "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
+  "sandbox_mode": "docker",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "mutation_score": 1.0,
+  "flakiness_passed": true,
+  "repeat_runs": 3,
+  "baseline_solve_rate": null,
+  "harbor_nop_reward": null,
+  "harbor_oracle_reward": null,
+  "harbor_task_dir": null,
+  "traceability": [
+    {
+      "requirement_id": "R1",
+      "description": "Add a `transform` parameter to the `Argument.__init__` method that accepts a callable with the signature `(Context, Any) -> Any`.",
+      "test_ids": [
+        "test_argument_transform_backwards_compatibility",
+        "test_argument_transform_basic",
+        "test_argument_transform_error_handling",
+        "test_argument_transform_manual_instantiation",
+        "test_argument_transform_receives_context",
+        "test_argument_transform_with_type_conversion"
+      ],
+      "covered": true
+    },
+    {
+      "requirement_id": "R2",
+      "description": "Override the `process_value` method in the `Argument` class to invoke the `transform` callable on the value returned by the base `Parameter.process_value` implementation.",
+      "test_ids": [
+        "test_argument_transform_backwards_compatibility",
+        "test_argument_transform_basic",
+        "test_argument_transform_error_handling",
+        "test_argument_transform_manual_instantiation",
+        "test_argument_transform_receives_context",
+        "test_argument_transform_with_type_conversion"
+      ],
+      "covered": true
+    }
+  ]
+}

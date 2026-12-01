@@ -1,0 +1,8 @@
+{
+  "provider": "gemini",
+  "tag": "proposer_t10_a1",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.0,
+  "seed": 42,
+  "response": "{\n  \"id\": \"task_010_result_lines_accessor\",\n  \"title\": \"Add get_lines accessor to Result class\",\n  \"task_type\": \"refactor\",\n  \"domain_entity\": \"result\",\n  \"difficulty\": \"easy\",\n  \"requirements\": [\n    {\n      \"id\": \"R1\",\n      \"description\": \"Add a public method `get_lines(self, strip: bool = True) -> list[str]` to the `Result` class in `src/click/testing.py`.\",\n      \"acceptance_criteria\": \"The method returns a list of strings split by newline characters from `self.output`.\"\n    },\n    {\n      \"id\": \"R2\",\n      \"description\": \"Implement the `strip` parameter logic.\",\n      \"acceptance_criteria\": \"When `strip` is True, each line in the returned list has leading and trailing whitespace removed; when False, the lines are returned as-is.\"\n    }\n  ],\n  \"acceptance_criteria\": [\n    \"Result.get_lines() provides a convenient way to assert against multi-line output without manual string splitting.\",\n    \"The implementation does not alter existing `stdout`, `stderr`, or `output` property behaviors.\"\n  ],\n  \"files_likely_touched\": [\n    \"src/click/testing.py\"\n  ],\n  \"constraints\": [\n    \"Must be backwards compatible with existing Result API.\",\n    \"Do not modify the existing `to_info_dict` or internal byte-handling logic.\"\n  ]\n}"
+}

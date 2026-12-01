@@ -1,6 +1,6 @@
 {
   "task_id": "task_005_add_hint_to_clickexception",
-  "title": "Add optional hint support to ClickException",
+  "title": "Add a public hint parameter to ClickException",
   "task_type": "add_feature",
   "domain_entity": "clickexception",
   "difficulty": "medium",
@@ -9,7 +9,7 @@
   "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
   "sandbox_mode": "docker",
   "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
-  "mutation_score": 1.0,
+  "mutation_score": 0.6667,
   "flakiness_passed": true,
   "repeat_runs": 3,
   "baseline_solve_rate": null,
@@ -19,21 +19,23 @@
   "traceability": [
     {
       "requirement_id": "R1",
-      "description": "Update the ClickException.__init__ method to accept an optional 'hint' parameter (defaulting to None) and store it as an instance attribute.",
+      "description": "Add an optional `hint` parameter (type `str | None`) to the `ClickException.__init__` method and store it as a public instance attribute.",
       "test_ids": [
-        "test_click_exception_backwards_compatibility",
-        "test_click_exception_hint_attribute"
+        "test_click_exception_hint_init",
+        "test_click_exception_no_hint_init",
+        "test_click_exception_positional_message",
+        "test_click_exception_subclass_compatibility"
       ],
       "covered": true
     },
     {
       "requirement_id": "R2",
-      "description": "Modify the ClickException.show method to check for the presence of the 'hint' attribute. If present, append the hint to the output, formatted on a new line following the error message.",
+      "description": "Update the `ClickException.show()` method to check for the presence of the `hint` attribute. If present, print the hint on a new line following the error message, prefixed with 'Hint: '.",
       "test_ids": [
-        "test_click_exception_backwards_compatibility",
-        "test_click_exception_color_consistency",
-        "test_click_exception_show_displays_hint",
-        "test_click_exception_show_no_hint_behavior"
+        "test_click_exception_show_direct",
+        "test_click_exception_show_with_hint",
+        "test_click_exception_show_without_hint",
+        "test_click_exception_subclass_compatibility"
       ],
       "covered": true
     }

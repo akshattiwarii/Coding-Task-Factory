@@ -7,9 +7,10 @@ name = "taskgen"
 version = "0.1.0"
 description = "CLI pipeline that generates execution-verified software engineering tasks from existing codebases"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "anthropic>=0.49.0",
+    "harbor==0.25.*",
     "httpx>=0.27.0",
     "pydantic>=2.10.6,<3",
     "rich>=13.9.4",

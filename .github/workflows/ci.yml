@@ -9,10 +9,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -24,5 +24,10 @@ jobs:
           pytest tests -v
           pytest examples/shop_app/tests -v
           pytest examples/todo_api/tests -v
+      - name: Lint committed Track 1 Harbor packages
+        run: |
+          for d in docs/track1_click_run/harbor_tasks/*; do
+            harbor lint --ignore shared-verifier "$d"
+          done
       - name: End-to-end Phase 4 pipeline smoke run
         run: python -m taskgen.cli --repo ./examples/shop_app --n 5 --seed 42 --phase 4 --sandbox-mode local --offline --output ./output/ci_smoke

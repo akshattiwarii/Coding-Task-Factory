@@ -102,7 +102,7 @@ task_009_bash_strict_validation/
 
 ## Clean Linux / Docker Quickstart (Clone, Install, Run & Cache Replay)
 
-Tested from a clean clone directory on Python `3.11+` / Linux Docker (`python:3.12-slim`) with Docker Engine running (`docker ps` accessible to the active user):
+Tested from a clean clone directory on Python `3.12+` / Linux Docker (`python:3.12-slim`) with Docker Engine running (`docker ps` accessible to the active user):
 
 ```bash
 # 1. Clone this repository into a clean working folder
@@ -113,11 +113,11 @@ cd taskgen-clean
 git clone https://github.com/pallets/click.git repos/click
 git -C repos/click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
 
-# 3. Create a clean Python 3.11+ virtual environment and install taskgen + Harbor 0.25.x
+# 3. Create a clean Python 3.12+ virtual environment and install taskgen + Harbor 0.25.x
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]" "harbor==0.25.*"
+python -m pip install -e ".[dev]"
 
 # 4. Run lint and the full unit test suite (offline & Harbor spec tests)
 ruff check src tests examples scripts

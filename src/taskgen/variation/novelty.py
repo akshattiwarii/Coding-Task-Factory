@@ -136,15 +136,18 @@ def load_upstream_context(repo_dir: Path, base_ref: str = "HEAD") -> UpstreamCon
     """Inspect upstream commits and added symbols in `base_ref..<upstream>` if present."""
     upstream_ref: str | None = None
     for candidate in ("origin/main", "origin/master", "upstream/main", "origin/HEAD"):
-        rev_proc = subprocess.run(
-            ["git", "rev-parse", "--verify", "--quiet", candidate],
-            cwd=repo_dir,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
+        try:
+            rev_proc = subprocess.run(
+                ["git", "rev-parse", "--verify", "--quiet", candidate],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError:
+            return UpstreamContext()
         if rev_proc.returncode == 0 and rev_proc.stdout.strip():
             upstream_ref = candidate
             break

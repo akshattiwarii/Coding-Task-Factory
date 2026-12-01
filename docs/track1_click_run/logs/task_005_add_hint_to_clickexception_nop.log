@@ -3,7 +3,7 @@ exit_code=0
 reward=0.0
 
 --- STDOUT ---
-  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:13 0:00:00
+  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:17 0:00:00
 adhoc • nop
 ┌────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬────────┐
 │ Trials │ Except… │ Featur… │ Featur… │ Featur… │ Pass_T… │ Regres… │ Reward │
@@ -23,16 +23,16 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 13s
+Total runtime: 17s
 Results written to 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_005_add_hint_to_clickexception\nop\2026-12-01__17-55-05\result.json
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_005_add_hint_to_clickexception\nop\2026-12-01__19-02-40\result.json
 Inspect results by running `harbor view 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
 bs\task_005_add_hint_to_clickexception\nop`
 Share results by running `harbor upload 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_005_add_hint_to_clickexception\nop\2026-12-01__17-55-05`
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_005_add_hint_to_clickexception\nop\2026-12-01__19-02-40`
 
 
 --- STDERR ---

@@ -1,7 +1,7 @@
 # Add a transform hook to Argument for post-processing
 
 - **Task ID**: `task_024_argument_transform_hook`
-- **Type**: `refactor`
+- **Type**: `add_feature`
 - **Domain Entity**: `argument`
 - **Difficulty**: `hard`
 

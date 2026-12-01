@@ -33,7 +33,7 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.79s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.51s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
@@ -75,5 +75,5 @@ FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disa
 FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_behavior
 FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_with_empty_in_choices
 FAILED ../tests/test_feature_task_002_choice_disallow_empty.py::test_choice_disallow_empty_false_with_empty_in_choices
-============================== 5 failed in 0.05s ===============================
+============================== 5 failed in 0.07s ===============================
 

@@ -8,7 +8,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from taskgen.schemas import RejectionReason, RepoMap, TaskSpec
+from taskgen.schemas import RejectionReason, RepoMap, TaskSpec, TaskType
 from taskgen.variation.engine import text_embedding_similarity
 
 _GENERIC_TERMS = {
@@ -344,6 +344,23 @@ def _find_explicit_private_internals(spec: TaskSpec) -> tuple[list[str], bool]:
         if _INTERNAL_CACHE_RE.search(text):
             has_cache_mechanism = True
     return priv_syms, has_cache_mechanism
+
+
+def normalize_track1_task_type(spec: TaskSpec) -> TaskSpec:
+    """Reclassify Track 1 specs that introduce a new public API hook/parameter as add_feature."""
+    if spec.task_type != TaskType.REFACTOR:
+        return spec
+    proposed = _extract_proposed_additions(spec)
+    introduces_public_api = any(not sym.startswith("_") for _, _, sym in proposed) or bool(
+        re.match(
+            r"^\s*(?:add|introduce|expose|provide|support)\b",
+            spec.title,
+            re.IGNORECASE,
+        )
+    )
+    if introduces_public_api:
+        return spec.model_copy(update={"task_type": TaskType.ADD_FEATURE})
+    return spec
 
 
 def check_feature_novelty(

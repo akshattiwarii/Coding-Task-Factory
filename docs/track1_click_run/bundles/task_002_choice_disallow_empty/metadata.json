@@ -9,13 +9,13 @@
   "docker_image_digest": "python@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5",
   "sandbox_mode": "docker",
   "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
-  "mutation_score": 0.75,
+  "mutation_score": 0.7143,
   "flakiness_passed": true,
   "repeat_runs": 3,
   "baseline_solve_rate": null,
-  "harbor_nop_reward": null,
-  "harbor_oracle_reward": null,
-  "harbor_task_dir": null,
+  "harbor_nop_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_task_dir": "C:\\Users\\Akshat\\Documents\\Hackathon-Hack2Skill\\output\\track1_click_v3\\harbor_tasks\\task_002_choice_disallow_empty",
   "traceability": [
     {
       "requirement_id": "R1",

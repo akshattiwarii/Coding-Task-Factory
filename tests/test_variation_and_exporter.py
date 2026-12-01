@@ -649,3 +649,24 @@ def test_novelty_rejects_private_cache_attrs_and_variation_caps_module_families(
     assert dedupe.is_duplicate
     assert dedupe.matched_task_id == "task_005_hint"
 
+    from taskgen.variation import normalize_track1_task_type
+
+    mislabeled_feat = TaskSpec(
+        id="task_024_argument_transform_hook",
+        title="Add a transform hook to Argument for post-processing",
+        task_type=TaskType.REFACTOR,
+        domain_entity="argument",
+        difficulty=Difficulty.HARD,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add a transform parameter to Argument.__init__",
+                acceptance_criteria="Accepts transform hook",
+            )
+        ],
+        acceptance_criteria=["Accepts transform hook"],
+        files_likely_touched=["src/click/core.py"],
+    )
+    relabeled = normalize_track1_task_type(mislabeled_feat)
+    assert relabeled.task_type == TaskType.ADD_FEATURE
+

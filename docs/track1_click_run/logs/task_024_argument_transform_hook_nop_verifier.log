@@ -33,7 +33,7 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.78s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.49s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
@@ -94,5 +94,5 @@ FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_
 FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_receives_context
 FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_error_handling
 FAILED ../tests/test_feature_task_024_argument_transform_hook.py::test_argument_transform_manual_instantiation
-========================= 5 failed, 1 passed in 0.17s ==========================
+========================= 5 failed, 1 passed in 0.28s ==========================
 

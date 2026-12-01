@@ -3,7 +3,7 @@ exit_code=0
 reward=1.0
 
 --- STDOUT ---
-  1/1 Feature_Exit_Code: 0.000 -------------------------------- 0:00:14 0:00:00
+  1/1 Feature_Exit_Code: 0.000 -------------------------------- 0:00:15 0:00:00
 adhoc • oracle
 ┌────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬────────┐
 │ Trials │ Except… │ Featur… │ Featur… │ Featur… │ Pass_T… │ Regres… │ Reward │
@@ -23,16 +23,16 @@ adhoc • oracle
 └────────┴───────┘
 
 Job Info
-Total runtime: 14s
+Total runtime: 15s
 Results written to 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_001_add_context_depth_property\oracle\2026-12-01__17-52-04\result.json
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_001_add_context_depth_property\oracle\2026-12-01__19-00-04\result.json
 Inspect results by running `harbor view 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
 bs\task_001_add_context_depth_property\oracle`
 Share results by running `harbor upload 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_001_add_context_depth_property\oracle\2026-12-01__17-52-04`
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_001_add_context_depth_property\oracle\2026-12-01__19-00-04`
 
 
 --- STDERR ---

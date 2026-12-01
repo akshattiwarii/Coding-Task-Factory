@@ -1,6 +1,12 @@
 [
 {
   "task_type": "add_feature",
+  "domain_entity": "argument",
+  "difficulty": "hard",
+  "count": 1
+},
+{
+  "task_type": "add_feature",
   "domain_entity": "clickexception",
   "difficulty": "medium",
   "count": 1
@@ -21,12 +27,6 @@
   "task_type": "add_validation",
   "domain_entity": "paramtype",
   "difficulty": "medium",
-  "count": 1
-},
-{
-  "task_type": "refactor",
-  "domain_entity": "argument",
-  "difficulty": "hard",
   "count": 1
 }
 ]

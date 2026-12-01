@@ -33,7 +33,7 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.62s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.79s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
@@ -52,7 +52,7 @@ _____________________ test_bash_complete_strict_parameter ______________________
 /tests/test_feature_task_009_bash_strict_validation.py:15: in test_bash_complete_strict_parameter
     assert hasattr(bc_default, "strict")
 E   AssertionError: assert False
-E    +  where False = hasattr(<click.shell_completion.BashComplete object at 0x76dd0cb57250>, 'strict')
+E    +  where False = hasattr(<click.shell_completion.BashComplete object at 0x7c609b437250>, 'strict')
 _____________ test_bash_complete_strict_unsupported_version_raises _____________
 /tests/test_feature_task_009_bash_strict_validation.py:26: in test_bash_complete_strict_unsupported_version_raises
     bc = BashComplete(cli, {}, "test", "VAR", strict=True)
@@ -76,5 +76,5 @@ FAILED ../tests/test_feature_task_009_bash_strict_validation.py::test_bash_compl
 FAILED ../tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_non_strict_unsupported_version_warns
 FAILED ../tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_supported_version_no_error
 FAILED ../tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_no_bash_found_strict
-============================== 5 failed in 0.10s ===============================
+============================== 5 failed in 0.17s ===============================
 

@@ -1,7 +1,7 @@
 {
   "task_id": "task_024_argument_transform_hook",
   "title": "Add a transform hook to Argument for post-processing",
-  "task_type": "refactor",
+  "task_type": "add_feature",
   "domain_entity": "argument",
   "difficulty": "hard",
   "seed": 42,
@@ -13,9 +13,9 @@
   "flakiness_passed": true,
   "repeat_runs": 3,
   "baseline_solve_rate": null,
-  "harbor_nop_reward": null,
-  "harbor_oracle_reward": null,
-  "harbor_task_dir": null,
+  "harbor_nop_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_task_dir": "C:\\Users\\Akshat\\Documents\\Hackathon-Hack2Skill\\output\\track1_click_v3\\harbor_tasks\\task_024_argument_transform_hook",
   "traceability": [
     {
       "requirement_id": "R1",

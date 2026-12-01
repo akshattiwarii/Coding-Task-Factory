@@ -39,7 +39,12 @@ from taskgen.solver import SolutionSolver
 from taskgen.testgen import TestGenerator
 from taskgen.validator import TaskValidator
 from taskgen.validator.gate import append_rejection_record
-from taskgen.variation import VariationEngine, check_feature_novelty, load_upstream_context
+from taskgen.variation import (
+    VariationEngine,
+    check_feature_novelty,
+    load_upstream_context,
+    normalize_track1_task_type,
+)
 
 app = typer.Typer(
     add_completion=False,
@@ -377,6 +382,11 @@ def run(
                 rejections_path=None,
             )
 
+        # Normalize Track 1 labels after validation so export metadata reflects public feature scope
+        # without altering solver/testgen prompt JSON cache keys.
+        if exclude_bug_fixes:
+            spec = normalize_track1_task_type(spec)
+
         final_accepted = result.accepted
         if final_accepted and solution is not None and config.phase >= 3:
             dedupe = variation.check_duplicate(spec, solution, repo_map=repo_map)
@@ -495,7 +505,7 @@ def run(
                 solve_rate = calibrator.calibrate(
                     config.repo_path, repo_map, spec, test_suite, attempts=1
                 )
-            _, meta = export_task_bundle(
+            bundle_dir, meta = export_task_bundle(
                 config.output_dir / "bundles",
                 repo_map=repo_map,
                 spec=spec,
@@ -514,6 +524,9 @@ def run(
                         "harbor_oracle_reward": oracle_reward,
                         "harbor_task_dir": harbor_dir_str,
                     }
+                )
+                (bundle_dir / "metadata.json").write_text(
+                    meta.model_dump_json(indent=2), encoding="utf-8"
                 )
             accepted_meta.append(meta)
         elif result.rejection_reason is not None:

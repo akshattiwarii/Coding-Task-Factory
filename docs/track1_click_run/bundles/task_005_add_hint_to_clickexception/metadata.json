@@ -13,9 +13,9 @@
   "flakiness_passed": true,
   "repeat_runs": 3,
   "baseline_solve_rate": null,
-  "harbor_nop_reward": null,
-  "harbor_oracle_reward": null,
-  "harbor_task_dir": null,
+  "harbor_nop_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_task_dir": "C:\\Users\\Akshat\\Documents\\Hackathon-Hack2Skill\\output\\track1_click_v3\\harbor_tasks\\task_005_add_hint_to_clickexception",
   "traceability": [
     {
       "requirement_id": "R1",

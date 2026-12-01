@@ -33,7 +33,7 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.65s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.62s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
@@ -48,5 +48,5 @@ collecting ... collected 5 items
 ../tests/test_feature_task_009_bash_strict_validation.py::test_bash_complete_no_bash_found_strict PASSED [100%]
 
 ------------------ generated xml file: /tmp/feature_junit.xml ------------------
-============================== 5 passed in 0.09s ===============================
+============================== 5 passed in 0.17s ===============================
 

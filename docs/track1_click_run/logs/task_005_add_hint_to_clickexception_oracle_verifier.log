@@ -33,7 +33,7 @@
 ........................................................................ [ 96%]
 ........................................................................ [ 99%]
 ...........                                                              [100%]
-2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.59s
+2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.35s
 
 ============================= test session starts ==============================
 platform linux -- Python 3.11.11, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
@@ -50,5 +50,5 @@ collecting ... collected 7 items
 ../tests/test_feature_task_005_add_hint_to_clickexception.py::test_click_exception_show_direct PASSED [100%]
 
 ------------------ generated xml file: /tmp/feature_junit.xml ------------------
-============================== 7 passed in 0.04s ===============================
+============================== 7 passed in 0.05s ===============================
 

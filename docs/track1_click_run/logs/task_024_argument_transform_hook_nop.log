@@ -3,7 +3,7 @@ exit_code=0
 reward=0.0
 
 --- STDOUT ---
-  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:15 0:00:00
+  1/1 Feature_Exit_Code: 1.000 -------------------------------- 0:00:19 0:00:00
 adhoc • nop
 ┌────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬────────┐
 │ Trials │ Except… │ Featur… │ Featur… │ Featur… │ Pass_T… │ Regres… │ Reward │
@@ -23,16 +23,16 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 15s
+Total runtime: 19s
 Results written to 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_024_argument_transform_hook\nop\2026-12-01__18-10-18\result.json
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_024_argument_transform_hook\nop\2026-12-01__19-08-31\result.json
 Inspect results by running `harbor view 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
 bs\task_024_argument_transform_hook\nop`
 Share results by running `harbor upload 
-C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v2\harbor_jo
-bs\task_024_argument_transform_hook\nop\2026-12-01__18-10-18`
+C:\Users\Akshat\Documents\Hackathon-Hack2Skill\output\track1_click_v3\harbor_jo
+bs\task_024_argument_transform_hook\nop\2026-12-01__19-08-31`
 
 
 --- STDERR ---

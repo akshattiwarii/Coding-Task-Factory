@@ -12,6 +12,7 @@ from taskgen.variation.novelty import (
     UpstreamContext,
     check_feature_novelty,
     load_upstream_context,
+    normalize_track1_task_type,
 )
 
 __all__ = [
@@ -23,5 +24,6 @@ __all__ = [
     "check_feature_novelty",
     "cosine_similarity",
     "load_upstream_context",
+    "normalize_track1_task_type",
     "text_embedding_similarity",
 ]

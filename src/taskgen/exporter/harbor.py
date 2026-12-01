@@ -7,6 +7,7 @@ from pathlib import Path
 
 import toml
 
+from taskgen.analyzer.parser import KNOWN_REPO_URLS, normalize_repo_url
 from taskgen.schemas import (
     GeneratedTestSuite,
     RepoMap,
@@ -237,7 +238,12 @@ def export_harbor_task(
     task_dir = harbor_root / spec.id
     task_dir.mkdir(parents=True, exist_ok=True)
 
-    resolved_url = repo_url or repo_map.repo_url or "https://github.com/pallets/click.git"
+    resolved_url = (
+        normalize_repo_url(repo_url)
+        or normalize_repo_url(repo_map.repo_url)
+        or KNOWN_REPO_URLS.get(repo_map.repo_name.lower())
+        or "https://github.com/pallets/click.git"
+    )
     if len(repo_map.base_commit) != 40:
         raise ValueError(
             f"Harbor task requires a full 40-character git commit hash, got: "

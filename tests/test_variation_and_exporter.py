@@ -434,3 +434,108 @@ def test_feature_novelty_checker_rejects_base_upstream_and_private_tasks(tmp_pat
         genuine, repo_map, repo_dir=repo, upstream=upstream, exclude_private_internals=True
     )
     assert res_ok.is_novel
+
+
+def test_harbor_export_normalizes_local_and_ssh_repo_urls(tmp_path: Path):
+    import tomllib
+
+    from taskgen.analyzer.parser import normalize_repo_url
+    from taskgen.exporter import export_harbor_task
+    from taskgen.schemas import (
+        Difficulty,
+        GeneratedTestSuite,
+        ModuleInfo,
+        PytestRunResult,
+        RepoMap,
+        Requirement,
+        SandboxMode,
+        SolutionPatch,
+        TaskSpec,
+        TaskType,
+        ValidationResult,
+    )
+
+    assert (
+        normalize_repo_url("git@github.com:pallets/click.git")
+        == "https://github.com/pallets/click.git"
+    )
+    assert (
+        normalize_repo_url("ssh://git@github.com/colinhacks/zod.git")
+        == "https://github.com/colinhacks/zod.git"
+    )
+    assert normalize_repo_url(r"C:/Users/Akshat/repos/click") is None
+    assert normalize_repo_url("./repos/click") is None
+
+    commit_40 = "c" * 40
+    repo_map = RepoMap(
+        repo_name="click",
+        root_path=str(tmp_path / "click"),
+        base_commit=commit_40,
+        repo_url=r"C:/Users/Akshat/Hackathon/.\repos\click",
+        python_files=1,
+        total_loc=10,
+        modules=[ModuleInfo(path="src/click/core.py", loc=10)],
+        existing_tests=["tests/test_core.py::test_ok"],
+    )
+    spec = TaskSpec(
+        id="task_999_url",
+        title="Add depth property to Context",
+        task_type=TaskType.ADD_FEATURE,
+        domain_entity="context",
+        difficulty=Difficulty.EASY,
+        requirements=[
+            Requirement(
+                id="R1",
+                description="Add depth property to Context",
+                acceptance_criteria="Returns zero at root context",
+            )
+        ],
+        acceptance_criteria=["Returns zero at root context"],
+        files_likely_touched=["src/click/core.py"],
+    )
+    suite = GeneratedTestSuite(
+        task_id=spec.id,
+        test_file_name="test_feature_task_999_url.py",
+        code="# Covers: R1\ndef test_depth():\n    assert 1 == 1\n",
+        covered_requirement_ids=["R1"],
+        test_requirement_map={"test_depth": ["R1"]},
+        model_name="offline",
+    )
+    sol = SolutionPatch(
+        task_id=spec.id,
+        diff="--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1 +1 @@\n-a\n+b\n",
+        files_modified=["src/click/core.py"],
+        summary="Update",
+        model_name="offline",
+    )
+    val = ValidationResult(
+        task_id=spec.id,
+        accepted=True,
+        base_run=PytestRunResult(
+            run_index=0,
+            phase="base",
+            exit_code=1,
+            passed=0,
+            failed=1,
+            total=1,
+            node_outcomes={"tests/test_feature_task_999_url.py::test_depth": "FAILED"},
+        ),
+        solution_runs=[
+            PytestRunResult(run_index=0, phase="solution", exit_code=0, passed=1, total=1)
+        ],
+        sandbox_mode=SandboxMode.DOCKER,
+    )
+
+    harbor_dir = export_harbor_task(
+        tmp_path / "harbor",
+        repo_map=repo_map,
+        spec=spec,
+        solution=sol,
+        test_suite=suite,
+        validation=val,
+    )
+    dockerfile = (harbor_dir / "environment" / "Dockerfile").read_text(encoding="utf-8")
+    assert "git clone https://github.com/pallets/click.git /app" in dockerfile
+    toml_data = tomllib.loads((harbor_dir / "task.toml").read_text(encoding="utf-8"))
+    assert toml_data["metadata"]["repository"] == "https://github.com/pallets/click.git"
+

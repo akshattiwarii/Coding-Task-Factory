@@ -194,22 +194,48 @@ def _resolve_base_commit(repo_root: Path) -> str:
     return f"tree-{hasher.hexdigest()[:12]}"
 
 
-def _resolve_repo_url(repo_root: Path) -> str | None:
-    try:
-        proc = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=repo_root,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            return proc.stdout.strip()
-    except OSError:
-        pass
+KNOWN_REPO_URLS: dict[str, str] = {
+    "click": "https://github.com/pallets/click.git",
+    "zod": "https://github.com/colinhacks/zod.git",
+    "jsoncpp": "https://github.com/open-source-parsers/jsoncpp.git",
+}
+
+
+def normalize_repo_url(url: str | None) -> str | None:
+    """Return an HTTP(S) git URL suitable for isolated Docker clones, else None."""
+    if not url:
+        return None
+    raw = url.strip()
+    if raw.startswith(("https://", "http://")):
+        return raw
+    if raw.startswith("ssh://git@"):
+        return "https://" + raw.removeprefix("ssh://git@")
+    ssh_match = re.match(r"^git@([^:]+):(.+)$", raw)
+    if ssh_match:
+        host, path = ssh_match.groups()
+        return f"https://{host}/{path.lstrip('/')}"
     return None
+
+
+def _resolve_repo_url(repo_root: Path) -> str | None:
+    for remote in ("origin", "upstream"):
+        try:
+            proc = subprocess.run(
+                ["git", "remote", "get-url", remote],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if proc.returncode == 0:
+                normalized = normalize_repo_url(proc.stdout)
+                if normalized:
+                    return normalized
+        except OSError:
+            continue
+    return KNOWN_REPO_URLS.get(repo_root.name.lower())
 
 
 def _resolve_license_name(repo_root: Path) -> str | None:
